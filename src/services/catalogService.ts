@@ -273,19 +273,16 @@ export function buildOrderWebhookPayload(
   };
 }
 
-const ORDERS_APP_DEV_WEBHOOK_URL =
-  'https://ais-dev-6iyqfvbocpgv72wvq5f3qg-644389770945.us-east1.run.app/api/orders/webhook';
-const ORDERS_APP_SHARED_WEBHOOK_URL =
-  'https://ais-pre-6iyqfvbocpgv72wvq5f3qg-644389770945.us-east1.run.app/api/orders/webhook';
+function normalizeOrdersWebhookUrl(rawUrl: string): string {
+  const cleaned = rawUrl.trim().replace(/\/+$/, '');
+  if (!cleaned) return '';
+  if (cleaned.endsWith('/api/orders/webhook')) return cleaned;
+  return `${cleaned}/api/orders/webhook`;
+}
 
 export function getOrdersWebhookUrl(): string {
-  const envUrl = (import.meta.env.VITE_ORDERS_WEBHOOK_URL as string | undefined)?.trim();
-  if (envUrl) return envUrl;
-
-  if (typeof window !== 'undefined' && window.location.hostname.startsWith('ais-dev-')) {
-    return ORDERS_APP_DEV_WEBHOOK_URL;
-  }
-  return ORDERS_APP_SHARED_WEBHOOK_URL;
+  const envUrl = (import.meta.env.VITE_ORDERS_WEBHOOK_URL as string | undefined) ?? '';
+  return normalizeOrdersWebhookUrl(envUrl);
 }
 
 export function getOrdersAppBaseUrl(): string {
@@ -302,45 +299,45 @@ export interface WebhookSendResult {
 export async function sendOrderWebhookIfConfigured(
   payload: OrderWebhookPayload
 ): Promise<WebhookSendResult> {
-  const envUrl = (import.meta.env.VITE_ORDERS_WEBHOOK_URL as string | undefined)?.trim();
-  const primaryUrl = getOrdersWebhookUrl();
-  const candidates = envUrl
-    ? [envUrl]
-    : primaryUrl === ORDERS_APP_DEV_WEBHOOK_URL
-      ? [ORDERS_APP_DEV_WEBHOOK_URL, ORDERS_APP_SHARED_WEBHOOK_URL]
-      : [ORDERS_APP_SHARED_WEBHOOK_URL, ORDERS_APP_DEV_WEBHOOK_URL];
-
-  let lastError = 'Não foi possível conectar ao App de Pedidos.';
-  let lastStatus: number | undefined;
-
-  for (const url of candidates) {
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 6500);
-    try {
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify(payload),
-        signal: controller.signal,
-      });
-      if (response.ok) {
-        return {sent: true, endpoint: url, status: response.status};
-      }
-      lastStatus = response.status;
-      lastError = `Resposta ${response.status} do servidor de pedidos.`;
-    } catch {
-      lastError = 'Falha de rede ou CORS ao conectar ao App de Pedidos.';
-    } finally {
-      window.clearTimeout(timeoutId);
-    }
+  const url = getOrdersWebhookUrl();
+  if (!url) {
+    return {
+      sent: false,
+      endpoint: '',
+      error:
+        'Defina VITE_ORDERS_WEBHOOK_URL com a URL do painel na Vercel (https://seu-painel.vercel.app/api/orders/webhook) para envio automático.',
+    };
   }
 
-  return {
-    sent: false,
-    endpoint: primaryUrl,
-    status: lastStatus,
-    error: lastError,
-  };
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 7000);
+
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+    if (response.ok) {
+      return {sent: true, endpoint: url, status: response.status};
+    }
+    return {
+      sent: false,
+      endpoint: url,
+      status: response.status,
+      error: `O App de Pedidos na Vercel retornou status ${response.status}.`,
+    };
+  } catch {
+    return {
+      sent: false,
+      endpoint: url,
+      error:
+        'Não foi possível conectar ao App de Pedidos. Confirme o deploy na Vercel e a variável VITE_ORDERS_WEBHOOK_URL.',
+    };
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
 }
 
 function tlv(id: string, value: string): string {
@@ -397,106 +394,89 @@ export interface RemoteStoreStatus {
 
 export async function fetchRemoteStoreStatus(): Promise<RemoteStoreStatus | null> {
   const baseUrl = getOrdersAppBaseUrl();
-  const candidates =
-    baseUrl === ORDERS_APP_DEV_WEBHOOK_URL.replace(/\/api\/orders\/webhook$/, '')
-      ? [baseUrl, ORDERS_APP_SHARED_WEBHOOK_URL.replace(/\/api\/orders\/webhook$/, '')]
-      : [baseUrl];
+  if (!baseUrl) return null;
 
-  for (const base of candidates) {
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 3500);
-    try {
-      const response = await fetch(`${base}/api/store-status`, {
-        signal: controller.signal,
-        headers: {Accept: 'application/json'},
-      });
-      if (!response.ok) continue;
-      const data = (await response.json()) as Record<string, unknown>;
-      const acceptingRaw =
-        data.acceptingOrders ?? data.accepting_orders ?? data.isOpen ?? data.open;
-      const feeRaw = data.deliveryFee ?? data.delivery_fee ?? data.fee;
-      const minRaw = data.minOrderValue ?? data.min_order_value ?? data.minOrder;
-      const noticeRaw = data.dailyNotice ?? data.daily_notice ?? data.notice ?? data.message;
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 3500);
+  try {
+    const response = await fetch(`${baseUrl}/api/store-status`, {
+      signal: controller.signal,
+      headers: {Accept: 'application/json'},
+    });
+    if (!response.ok) return null;
+    const data = (await response.json()) as Record<string, unknown>;
+    const acceptingRaw =
+      data.acceptingOrders ?? data.accepting_orders ?? data.isOpen ?? data.open;
+    const feeRaw = data.deliveryFee ?? data.delivery_fee ?? data.fee;
+    const minRaw = data.minOrderValue ?? data.min_order_value ?? data.minOrder;
+    const noticeRaw = data.dailyNotice ?? data.daily_notice ?? data.notice ?? data.message;
 
-      return {
-        acceptingOrders: typeof acceptingRaw === 'boolean' ? acceptingRaw : true,
-        deliveryFee: typeof feeRaw === 'number' && !Number.isNaN(feeRaw) ? feeRaw : null,
-        minOrderValue: typeof minRaw === 'number' && !Number.isNaN(minRaw) ? minRaw : null,
-        dailyNotice: typeof noticeRaw === 'string' ? noticeRaw.trim() : '',
-      };
-    } catch {
-      // Non-blocking: fallback to local store config
-    } finally {
-      window.clearTimeout(timeoutId);
-    }
+    return {
+      acceptingOrders: typeof acceptingRaw === 'boolean' ? acceptingRaw : true,
+      deliveryFee: typeof feeRaw === 'number' && !Number.isNaN(feeRaw) ? feeRaw : null,
+      minOrderValue: typeof minRaw === 'number' && !Number.isNaN(minRaw) ? minRaw : null,
+      dailyNotice: typeof noticeRaw === 'string' ? noticeRaw.trim() : '',
+    };
+  } catch {
+    return null;
+  } finally {
+    window.clearTimeout(timeoutId);
   }
-  return null;
 }
 
 export async function fetchRemoteCatalogOverrides(baseItems: MenuItem[]): Promise<MenuItem[]> {
-  const envUrl = (import.meta.env.VITE_ORDERS_WEBHOOK_URL as string | undefined)?.trim();
   const baseUrl = getOrdersAppBaseUrl();
-  const devBase = ORDERS_APP_DEV_WEBHOOK_URL.replace(/\/api\/orders\/webhook$/, '');
-  const sharedBase = ORDERS_APP_SHARED_WEBHOOK_URL.replace(/\/api\/orders\/webhook$/, '');
-  const candidates = envUrl
-    ? [baseUrl]
-    : baseUrl === devBase
-      ? [devBase, sharedBase]
-      : [sharedBase, devBase];
+  if (!baseUrl) return baseItems;
 
-  for (const base of candidates) {
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 3500);
-    try {
-      const response = await fetch(`${base}/api/catalog`, {
-        signal: controller.signal,
-        headers: {Accept: 'application/json'},
-      });
-      if (!response.ok) continue;
-      const raw = (await response.json()) as unknown;
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 3500);
+  try {
+    const response = await fetch(`${baseUrl}/api/catalog`, {
+      signal: controller.signal,
+      headers: {Accept: 'application/json'},
+    });
+    if (!response.ok) return baseItems;
+    const raw = (await response.json()) as unknown;
 
-      const list: Array<Record<string, unknown>> = Array.isArray(raw)
-        ? (raw as Array<Record<string, unknown>>)
-        : raw && typeof raw === 'object'
-          ? ((raw as {items?: unknown; products?: unknown}).items ??
-              (raw as {items?: unknown; products?: unknown}).products ??
-              []) as Array<Record<string, unknown>>
-          : [];
+    const list: Array<Record<string, unknown>> = Array.isArray(raw)
+      ? (raw as Array<Record<string, unknown>>)
+      : raw && typeof raw === 'object'
+        ? ((raw as {items?: unknown; products?: unknown}).items ??
+            (raw as {items?: unknown; products?: unknown}).products ??
+            []) as Array<Record<string, unknown>>
+        : [];
 
-      if (!Array.isArray(list) || list.length === 0) return baseItems;
+    if (!Array.isArray(list) || list.length === 0) return baseItems;
 
-      const overridesById = new Map<string, Record<string, unknown>>();
-      for (const entry of list) {
-        const id = String(entry.id ?? entry.itemId ?? '').trim();
-        if (id) overridesById.set(id, entry);
-      }
-
-      return baseItems.map((item) => {
-        const ov = overridesById.get(item.id);
-        if (!ov) return item;
-        const nextPrice =
-          typeof ov.price === 'number' && !Number.isNaN(ov.price) ? ov.price : item.price;
-        const paused = typeof ov.paused === 'boolean' ? ov.paused : undefined;
-        const available =
-          typeof ov.available === 'boolean'
-            ? ov.available
-            : paused !== undefined
-              ? !paused
-              : item.available;
-        return {
-          ...item,
-          price: nextPrice,
-          available,
-        };
-      });
-    } catch {
-      // Fallback to next candidate or static catalog
-    } finally {
-      window.clearTimeout(timeoutId);
+    const overridesById = new Map<string, Record<string, unknown>>();
+    for (const entry of list) {
+      const id = String(entry.id ?? entry.itemId ?? '').trim();
+      if (id) overridesById.set(id, entry);
     }
-  }
 
-  return baseItems;
+    return baseItems.map((item) => {
+      const ov = overridesById.get(item.id);
+      if (!ov) return item;
+      const nextPrice =
+        typeof ov.price === 'number' && !Number.isNaN(ov.price) ? ov.price : item.price;
+      const paused = typeof ov.paused === 'boolean' ? ov.paused : undefined;
+      const available =
+        typeof ov.available === 'boolean'
+          ? ov.available
+          : paused !== undefined
+            ? !paused
+            : item.available;
+      return {
+        ...item,
+        price: nextPrice,
+        available,
+      };
+    });
+  } catch {
+    return baseItems;
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
 }
 
 export class StaticCatalogRepository implements CatalogRepository {
