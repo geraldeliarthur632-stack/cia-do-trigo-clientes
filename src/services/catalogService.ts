@@ -3,16 +3,48 @@ import {BRAND_LOGO_PATH, STORE_CONFIG} from '../data/storeConfig';
 import {
   CartItem,
   CatalogRepository,
+  DeliveryMode,
   MenuItem,
   NotificationPermissionState,
   OrderCheckoutData,
+  OrderTrackingStatus,
   OrderWebhookPayload,
   SavedCustomerLocation,
   SavedCustomerProfile,
   StoreConfig,
+  TrackedOrder,
 } from '../types/store';
 
 const CUSTOMER_PROFILE_STORAGE_KEY = 'cia_do_trigo_customer_profile_v1';
+const ACTIVE_ORDER_STORAGE_KEY = 'cia_do_trigo_active_order_v1';
+
+export function loadActiveTrackedOrder(): TrackedOrder | null {
+  try {
+    const raw = window.localStorage.getItem(ACTIVE_ORDER_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as TrackedOrder;
+    if (!parsed || !parsed.localId || !Array.isArray(parsed.items)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function saveActiveTrackedOrder(order: TrackedOrder): void {
+  try {
+    window.localStorage.setItem(ACTIVE_ORDER_STORAGE_KEY, JSON.stringify(order));
+  } catch {
+    // Ignore storage quota or privacy-mode errors
+  }
+}
+
+export function clearActiveTrackedOrder(): void {
+  try {
+    window.localStorage.removeItem(ACTIVE_ORDER_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 export function loadSavedCustomerProfile(): SavedCustomerProfile | null {
   try {
@@ -294,6 +326,137 @@ export interface WebhookSendResult {
   endpoint: string;
   status?: number;
   error?: string;
+  remoteOrderId?: string;
+  orderNumber?: string;
+  remoteStatus?: OrderTrackingStatus;
+  remoteStatusLabel?: string;
+}
+
+export function normalizeOrderTrackingStatus(raw?: string | null): OrderTrackingStatus {
+  if (!raw) return 'received';
+  const normalized = normalizeSearchText(String(raw)).trim().replace(/[_-]+/g, ' ');
+
+  if (
+    normalized.includes('cancel') ||
+    normalized.includes('recus') ||
+    normalized.includes('rejeit')
+  ) {
+    return 'cancelled';
+  }
+  if (
+    normalized.includes('entregue') ||
+    normalized.includes('retirado') ||
+    normalized.includes('finaliz') ||
+    normalized.includes('conclui') ||
+    normalized.includes('deliver') ||
+    normalized.includes('picked') ||
+    normalized.includes('complet') ||
+    normalized === 'done'
+  ) {
+    return 'completed';
+  }
+  if (
+    normalized.includes('pronto') ||
+    normalized.includes('ready') ||
+    normalized.includes('saiu') ||
+    normalized.includes('em entrega') ||
+    normalized.includes('out for delivery') ||
+    normalized.includes('aguardando retirada') ||
+    normalized.includes('disponivel')
+  ) {
+    return 'ready';
+  }
+  if (
+    normalized.includes('prepar') ||
+    normalized.includes('aceito') ||
+    normalized.includes('confirm') ||
+    normalized.includes('produc') ||
+    normalized.includes('fazendo') ||
+    normalized.includes('andamento')
+  ) {
+    return 'preparing';
+  }
+
+  return 'received';
+}
+
+export function getOrderStatusDisplay(
+  status: OrderTrackingStatus,
+  deliveryMode: DeliveryMode,
+  rawLabel?: string
+): {label: string; description: string; stepIndex: number} {
+  const cleanRaw = rawLabel?.trim();
+  const isDelivery = deliveryMode === 'delivery';
+
+  switch (status) {
+    case 'received':
+      return {
+        label: cleanRaw || 'Pedido recebido',
+        description: 'Seu pedido chegou no painel da Cia do Trigo e aguarda confirmação.',
+        stepIndex: 0,
+      };
+    case 'preparing':
+      return {
+        label: cleanRaw || 'Em preparo',
+        description: 'Nossa equipe já está preparando e embalando seus itens.',
+        stepIndex: 1,
+      };
+    case 'ready':
+      return {
+        label:
+          cleanRaw || (isDelivery ? 'Pronto · Saiu para entrega' : 'Pronto para retirada'),
+        description: isDelivery
+          ? 'Seu pedido está pronto e saiu para entrega no seu endereço.'
+          : 'Tudo pronto! Você já pode retirar seu pedido no balcão da Cia do Trigo.',
+        stepIndex: 2,
+      };
+    case 'completed':
+      return {
+        label: cleanRaw || (isDelivery ? 'Pedido entregue' : 'Pedido retirado'),
+        description: isDelivery
+          ? 'Pedido entregue. Obrigado por pedir na Cia do Trigo!'
+          : 'Pedido retirado no balcão. Obrigado pela preferência!',
+        stepIndex: 3,
+      };
+    case 'cancelled':
+      return {
+        label: cleanRaw || 'Pedido cancelado',
+        description:
+          'Este pedido foi marcado como cancelado pela loja. Em caso de dúvida, fale conosco no WhatsApp.',
+        stepIndex: -1,
+      };
+  }
+}
+
+function extractOrderRecord(raw: unknown): {
+  id?: string;
+  orderNumber?: string;
+  statusRaw?: string;
+  updatedAt?: string;
+} | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  const nested =
+    (obj.order && typeof obj.order === 'object' ? (obj.order as Record<string, unknown>) : null) ??
+    (obj.data && typeof obj.data === 'object' ? (obj.data as Record<string, unknown>) : null) ??
+    obj;
+
+  const rawId = nested.id ?? nested.orderId ?? nested._id ?? obj.id ?? obj.orderId;
+  const rawNumber =
+    nested.orderNumber ?? nested.number ?? nested.code ?? obj.orderNumber ?? obj.code;
+  const rawStatus =
+    nested.status ?? nested.orderStatus ?? nested.state ?? obj.status ?? obj.orderStatus;
+  const rawUpdated = nested.updatedAt ?? nested.updated_at ?? obj.updatedAt;
+
+  return {
+    id: rawId !== undefined && rawId !== null ? String(rawId).trim() : undefined,
+    orderNumber:
+      rawNumber !== undefined && rawNumber !== null ? String(rawNumber).trim() : undefined,
+    statusRaw:
+      rawStatus !== undefined && rawStatus !== null ? String(rawStatus).trim() : undefined,
+    updatedAt:
+      rawUpdated !== undefined && rawUpdated !== null ? String(rawUpdated).trim() : undefined,
+  };
 }
 
 export async function sendOrderWebhookIfConfigured(
@@ -320,7 +483,38 @@ export async function sendOrderWebhookIfConfigured(
       signal: controller.signal,
     });
     if (response.ok) {
-      return {sent: true, endpoint: url, status: response.status};
+      let remoteOrderId: string | undefined;
+      let orderNumber: string | undefined;
+      let remoteStatus: OrderTrackingStatus | undefined;
+      let remoteStatusLabel: string | undefined;
+
+      try {
+        const text = await response.text();
+        if (text.trim()) {
+          const parsed = JSON.parse(text) as unknown;
+          const record = extractOrderRecord(parsed);
+          if (record) {
+            remoteOrderId = record.id;
+            orderNumber = record.orderNumber;
+            if (record.statusRaw) {
+              remoteStatus = normalizeOrderTrackingStatus(record.statusRaw);
+              remoteStatusLabel = record.statusRaw;
+            }
+          }
+        }
+      } catch {
+        // Empty or non-JSON success responses are valid
+      }
+
+      return {
+        sent: true,
+        endpoint: url,
+        status: response.status,
+        remoteOrderId,
+        orderNumber,
+        remoteStatus,
+        remoteStatusLabel,
+      };
     }
     return {
       sent: false,
@@ -338,6 +532,122 @@ export async function sendOrderWebhookIfConfigured(
   } finally {
     window.clearTimeout(timeoutId);
   }
+}
+
+export interface RemoteOrderStatusResult {
+  status: OrderTrackingStatus;
+  rawLabel?: string;
+  remoteOrderId?: string;
+  orderNumber?: string;
+  updatedAt?: string;
+}
+
+function matchOrderFromList(
+  list: Array<Record<string, unknown>>,
+  tracked: TrackedOrder
+): Record<string, unknown> | null {
+  if (tracked.remoteOrderId) {
+    const byId = list.find((entry) => {
+      const id = String(entry.id ?? entry.orderId ?? entry._id ?? '').trim();
+      return id && id === tracked.remoteOrderId;
+    });
+    if (byId) return byId;
+  }
+
+  const targetPhone = tracked.customerPhone.replace(/\D/g, '');
+  const targetTime = Date.parse(tracked.createdAt);
+
+  const byPhoneAndTime = list.find((entry) => {
+    const customer =
+      entry.customer && typeof entry.customer === 'object'
+        ? (entry.customer as Record<string, unknown>)
+        : null;
+    const entryPhone = String(
+      customer?.phone ?? entry.customerPhone ?? entry.phone ?? ''
+    ).replace(/\D/g, '');
+    if (!targetPhone || !entryPhone || entryPhone !== targetPhone) return false;
+
+    const entryTime = Date.parse(String(entry.createdAt ?? entry.created_at ?? ''));
+    if (Number.isNaN(targetTime) || Number.isNaN(entryTime)) return true;
+    return Math.abs(entryTime - targetTime) <= 10 * 60 * 1000;
+  });
+
+  return byPhoneAndTime ?? null;
+}
+
+export async function fetchRemoteOrderStatus(
+  tracked: TrackedOrder
+): Promise<RemoteOrderStatusResult | null> {
+  const baseUrl = getOrdersAppBaseUrl();
+  if (!baseUrl) return null;
+
+  const candidates: string[] = [];
+  if (tracked.remoteOrderId) {
+    const encodedId = encodeURIComponent(tracked.remoteOrderId);
+    candidates.push(
+      `${baseUrl}/api/orders/${encodedId}`,
+      `${baseUrl}/api/orders/status?id=${encodedId}`
+    );
+  }
+  candidates.push(`${baseUrl}/api/orders`);
+
+  for (const endpoint of candidates) {
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 4000);
+    try {
+      const response = await fetch(endpoint, {
+        signal: controller.signal,
+        headers: {Accept: 'application/json'},
+        cache: 'no-store',
+      });
+      if (!response.ok) continue;
+
+      const raw = (await response.json()) as unknown;
+      if (Array.isArray(raw) || (raw && typeof raw === 'object' && ('orders' in raw || 'items' in raw))) {
+        const list = (
+          Array.isArray(raw)
+            ? raw
+            : ((raw as {orders?: unknown; items?: unknown}).orders ??
+                (raw as {orders?: unknown; items?: unknown}).items ??
+                [])
+        ) as Array<Record<string, unknown>>;
+
+        if (Array.isArray(list)) {
+          const matched = matchOrderFromList(list, tracked);
+          if (matched) {
+            const record = extractOrderRecord(matched);
+            if (record?.statusRaw) {
+              return {
+                status: normalizeOrderTrackingStatus(record.statusRaw),
+                rawLabel: record.statusRaw,
+                remoteOrderId: record.id ?? tracked.remoteOrderId,
+                orderNumber: record.orderNumber ?? tracked.orderNumber,
+                updatedAt: record.updatedAt,
+              };
+            }
+          }
+        }
+        continue;
+      }
+
+      const record = extractOrderRecord(raw);
+      if (record?.statusRaw) {
+        return {
+          status: normalizeOrderTrackingStatus(record.statusRaw),
+          rawLabel: record.statusRaw,
+          remoteOrderId: record.id ?? tracked.remoteOrderId,
+          orderNumber: record.orderNumber ?? tracked.orderNumber,
+          updatedAt: record.updatedAt,
+        };
+      }
+    } catch {
+      // Try next endpoint candidate
+    } finally {
+      window.clearTimeout(timeoutId);
+    }
+  }
+
+  return null;
 }
 
 function tlv(id: string, value: string): string {
