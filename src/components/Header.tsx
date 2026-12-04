@@ -1,10 +1,12 @@
-import {Menu, ShoppingBag, X} from 'lucide-react';
+import {Clock, Menu, ShoppingBag, X} from 'lucide-react';
 import {useState} from 'react';
 import {BRAND_LOGO_PATH} from '../data/storeConfig';
 
 interface HeaderProps {
   cartCount: number;
+  pendingOrdersCount: number;
   onOpenCart: () => void;
+  onOpenOrders: () => void;
   onOrderNow: () => void;
 }
 
@@ -16,23 +18,29 @@ const NAV_LINKS = [
   {href: '#contato', label: 'Contato'},
 ];
 
-export function Header({cartCount, onOpenCart, onOrderNow}: HeaderProps) {
+export function Header({
+  cartCount,
+  pendingOrdersCount,
+  onOpenCart,
+  onOpenOrders,
+  onOrderNow,
+}: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E5DDD0] bg-[#FAF7F2]/95 backdrop-blur-sm">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:h-16 sm:px-6 lg:gap-8">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-3 sm:h-16 sm:gap-4 sm:px-6 lg:gap-8">
         {/* Zone 1: Official Brand Logo + Wordmark */}
         <a
           href="#inicio"
-          className="flex shrink-0 items-center gap-2.5 whitespace-nowrap text-[#2C1E16] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#B4691E]"
+          className="flex shrink-0 items-center gap-2 whitespace-nowrap text-[#2C1E16] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#B4691E] sm:gap-2.5"
         >
           <img
             src={BRAND_LOGO_PATH}
             alt="Logotipo Panificadora e Confeitaria Cia do Trigo"
-            className="h-10 w-10 shrink-0 rounded-full border border-[#E5DDD0] bg-white object-contain p-0.5 sm:h-11 sm:w-11"
+            className="h-9 w-9 shrink-0 rounded-full border border-[#E5DDD0] bg-white object-contain p-0.5 sm:h-11 sm:w-11"
           />
-          <span className="font-display text-lg font-bold tracking-tight whitespace-nowrap sm:text-xl">
+          <span className="font-display text-base font-bold tracking-tight whitespace-nowrap sm:text-xl">
             Cia do Trigo
           </span>
         </a>
@@ -53,13 +61,32 @@ export function Header({cartCount, onOpenCart, onOrderNow}: HeaderProps) {
           ))}
         </nav>
 
-        {/* Zone 3: Primary CTA + Cart & Mobile Menu */}
-        <div className="flex shrink-0 items-center gap-2.5">
+        {/* Zone 3: Acompanhar + Cart + Primary CTA & Mobile Menu */}
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+          <button
+            type="button"
+            onClick={onOpenOrders}
+            aria-label={
+              pendingOrdersCount > 0
+                ? `Acompanhar pedidos (${pendingOrdersCount} ${pendingOrdersCount === 1 ? 'pendente' : 'pendentes'})`
+                : 'Acompanhar pedidos pendentes'
+            }
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#E5DDD0] bg-white px-2.5 text-xs font-semibold whitespace-nowrap text-[#2C1E16] transition-colors hover:bg-[#F2ECE1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B4691E] sm:px-3 sm:text-sm"
+          >
+            <Clock className="h-4 w-4 shrink-0 text-[#B4691E]" aria-hidden="true" />
+            <span>Acompanhar</span>
+            {pendingOrdersCount > 0 && (
+              <span className="font-bold text-[#B4691E] tabular-nums">
+                ({pendingOrdersCount})
+              </span>
+            )}
+          </button>
+
           <button
             type="button"
             onClick={onOpenCart}
             aria-label={`Abrir carrinho de pedidos (${cartCount} ${cartCount === 1 ? 'item' : 'itens'})`}
-            className="relative inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg border border-[#E5DDD0] bg-white px-3 text-sm font-semibold text-[#2C1E16] transition-colors hover:bg-[#F2ECE1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B4691E]"
+            className="relative inline-flex h-10 min-w-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#E5DDD0] bg-white px-2.5 text-sm font-semibold whitespace-nowrap text-[#2C1E16] transition-colors hover:bg-[#F2ECE1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B4691E] sm:px-3"
           >
             <ShoppingBag className="h-4 w-4 text-[#B4691E]" aria-hidden="true" />
             <span className="tabular-nums">{cartCount}</span>
@@ -78,7 +105,7 @@ export function Header({cartCount, onOpenCart, onOrderNow}: HeaderProps) {
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
             aria-label={mobileMenuOpen ? 'Fechar menu' : 'Abrir menu'}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E5DDD0] bg-white text-[#2C1E16] transition-colors hover:bg-[#F2ECE1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B4691E] md:hidden"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#E5DDD0] bg-white text-[#2C1E16] transition-colors hover:bg-[#F2ECE1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B4691E] md:hidden"
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>

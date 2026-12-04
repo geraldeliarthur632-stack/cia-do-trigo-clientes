@@ -18,15 +18,17 @@ import {
   buildWhatsAppUrl,
   catalogRepository,
   fetchRemoteCatalogOverrides,
-  fetchRemoteOrderStatus,
   fetchRemoteStoreStatus,
   formatBRL,
   getCurrentStoreStatus,
   getOrderStatusDisplay,
   getOrdersAppBaseUrl,
-  loadActiveTrackedOrder,
+  isOrderPending,
   loadSavedCustomerProfile,
-  saveActiveTrackedOrder,
+  loadTrackedOrders,
+  refreshTrackedOrdersRemoteStatus,
+  removeTrackedOrder,
+  upsertTrackedOrder,
 } from './services/catalogService';
 import {CartItem, MenuItem, SavedCustomerProfile, TrackedOrder} from './types/store';
 
@@ -45,11 +47,12 @@ export default function App() {
   const [customerProfile, setCustomerProfile] = useState<SavedCustomerProfile | null>(() =>
     loadSavedCustomerProfile()
   );
-  const [trackedOrder, setTrackedOrder] = useState<TrackedOrder | null>(() =>
-    loadActiveTrackedOrder()
+  const [trackedOrders, setTrackedOrders] = useState<TrackedOrder[]>(() => loadTrackedOrders());
+  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
+  const [drawerInitialView, setDrawerInitialView] = useState<'cart' | 'orders_list' | 'tracking'>(
+    'cart'
   );
-  const [openToTracking, setOpenToTracking] = useState(false);
-  const [refreshingOrder, setRefreshingOrder] = useState(false);
+  const [refreshingOrders, setRefreshingOrders] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState<boolean>(() => {
     const saved = loadSavedCustomerProfile();
     return !saved?.onboardingCompleted;
@@ -92,76 +95,68 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, []);
 
-  const refreshTrackedOrder = useCallback(async () => {
-    if (!trackedOrder) return;
-    setRefreshingOrder(true);
+  const pendingOrders = useMemo(
+    () => trackedOrders.filter(isOrderPending),
+    [trackedOrders]
+  );
+
+  const handleSaveOrder = useCallback((order: TrackedOrder) => {
+    setTrackedOrders((prev) => upsertTrackedOrder(prev, order));
+  }, []);
+
+  const handleRemoveTrackedOrder = useCallback((localId: string) => {
+    setTrackedOrders((prev) => removeTrackedOrder(prev, localId));
+    setSelectedOrderId((prevId) => (prevId === localId ? null : prevId));
+  }, []);
+
+  const refreshTrackedOrders = useCallback(async () => {
+    if (pendingOrders.length === 0) return;
+    setRefreshingOrders(true);
     try {
-      const remote = await fetchRemoteOrderStatus(trackedOrder);
-      const checkedAt = new Date().toISOString();
-
-      if (!remote) {
-        const touched: TrackedOrder = {
-          ...trackedOrder,
-          lastCheckedAt: checkedAt,
-        };
-        setTrackedOrder(touched);
-        saveActiveTrackedOrder(touched);
-        return;
-      }
-
-      const statusChanged =
-        remote.status !== trackedOrder.status || remote.rawLabel !== trackedOrder.statusLabel;
-
-      const updated: TrackedOrder = {
-        ...trackedOrder,
-        status: remote.status,
-        statusLabel: remote.rawLabel,
-        remoteOrderId: remote.remoteOrderId ?? trackedOrder.remoteOrderId,
-        orderNumber: remote.orderNumber ?? trackedOrder.orderNumber,
-        updatedAt: remote.updatedAt ?? checkedAt,
-        lastCheckedAt: checkedAt,
-        syncedWithServer: true,
-      };
-      setTrackedOrder(updated);
-      saveActiveTrackedOrder(updated);
+      const {orders: nextOrders, changedOrders} =
+        await refreshTrackedOrdersRemoteStatus(trackedOrders);
+      setTrackedOrders(nextOrders);
 
       if (
-        statusChanged &&
-        remote.status !== trackedOrder.status &&
+        changedOrders.length > 0 &&
         typeof window !== 'undefined' &&
         'Notification' in window &&
         window.Notification.permission === 'granted'
       ) {
-        const display = getOrderStatusDisplay(
-          remote.status,
-          trackedOrder.deliveryMode,
-          remote.rawLabel
-        );
-        try {
-          new window.Notification(`Cia do Trigo · ${display.label}`, {
-            body: display.description,
-            icon: BRAND_LOGO_PATH,
-          });
-        } catch {
-          // Ignore browser notification restrictions
+        for (const updated of changedOrders) {
+          const display = getOrderStatusDisplay(
+            updated.status,
+            updated.deliveryMode,
+            updated.statusLabel
+          );
+          try {
+            new window.Notification(
+              `Cia do Trigo · Pedido #${updated.orderNumber || updated.remoteOrderId || updated.localId}`,
+              {
+                body: `${display.label} — ${display.description}`,
+                icon: BRAND_LOGO_PATH,
+              }
+            );
+          } catch {
+            // Ignore browser notification restrictions
+          }
         }
       }
     } finally {
-      setRefreshingOrder(false);
+      setRefreshingOrders(false);
     }
-  }, [trackedOrder]);
+  }, [trackedOrders, pendingOrders.length]);
 
   useEffect(() => {
-    if (!trackedOrder) return;
-    if (trackedOrder.status === 'completed' || trackedOrder.status === 'cancelled') return;
+    if (pendingOrders.length === 0) return;
     if (!getOrdersAppBaseUrl()) return;
 
     const intervalId = window.setInterval(() => {
-      void refreshTrackedOrder();
+      void refreshTrackedOrders();
     }, 12_000);
 
     return () => window.clearInterval(intervalId);
-  }, [trackedOrder, refreshTrackedOrder]);
+  }, [pendingOrders.length, refreshTrackedOrders]);
 
   const cartCount = useMemo(
     () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
@@ -273,8 +268,13 @@ export default function App() {
 
       <Header
         cartCount={cartCount}
+        pendingOrdersCount={pendingOrders.length}
         onOpenCart={() => {
-          setOpenToTracking(false);
+          setDrawerInitialView('cart');
+          setCartOpen(true);
+        }}
+        onOpenOrders={() => {
+          setDrawerInitialView('orders_list');
           setCartOpen(true);
         }}
         onOrderNow={handleOrderNow}
@@ -338,7 +338,7 @@ export default function App() {
         isOpen={cartOpen}
         onClose={() => {
           setCartOpen(false);
-          setOpenToTracking(false);
+          setDrawerInitialView('cart');
         }}
         items={cartItems}
         onUpdateQuantity={handleUpdateQuantity}
@@ -347,11 +347,14 @@ export default function App() {
         customerProfile={customerProfile}
         onProfileChange={setCustomerProfile}
         remoteStoreStatus={remoteStoreStatus}
-        trackedOrder={trackedOrder}
-        onTrackedOrderChange={setTrackedOrder}
-        openToTracking={openToTracking}
-        onRefreshTrackedOrder={refreshTrackedOrder}
-        refreshingOrder={refreshingOrder}
+        trackedOrders={trackedOrders}
+        selectedOrderId={selectedOrderId}
+        onSelectOrderId={setSelectedOrderId}
+        onSaveOrder={handleSaveOrder}
+        onRemoveTrackedOrder={handleRemoveTrackedOrder}
+        initialView={drawerInitialView}
+        onRefreshTrackedOrders={refreshTrackedOrders}
+        refreshingOrders={refreshingOrders}
         onOpenOnboarding={() => {
           setCartOpen(false);
           setReturnToCartAfterOnboarding(true);
@@ -370,7 +373,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => {
-              setOpenToTracking(false);
+              setDrawerInitialView('cart');
               setCartOpen(true);
             }}
             className="shrink-0 font-bold text-[#F4B87A] underline underline-offset-2"
@@ -380,47 +383,49 @@ export default function App() {
         </div>
       )}
 
-      {/* Floating Cart Button (visible when cart has items) */}
-      {cartCount > 0 && !cartOpen && (
-        <button
-          type="button"
-          onClick={() => {
-            setOpenToTracking(false);
-            setCartOpen(true);
-          }}
-          aria-label={`Ir para pagar: ${cartCount} itens, subtotal ${formatBRL(cartSubtotal)}`}
-          className="fixed bottom-4 left-4 z-40 inline-flex h-11 items-center gap-2 rounded-full bg-[#B4691E] px-4 text-xs font-bold whitespace-nowrap text-white shadow-lg transition-transform hover:scale-[1.02] hover:bg-[#935314] sm:bottom-6 sm:left-6"
-        >
-          <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span className="tabular-nums">{cartCount}</span>
-          <span aria-hidden="true">·</span>
-          <span className="tabular-nums">{formatBRL(cartSubtotal)}</span>
-          <span aria-hidden="true">·</span>
-          <span>Pagar</span>
-        </button>
-      )}
+      {/* Floating Cart + Acompanhar Action Bar */}
+      {(cartCount > 0 || pendingOrders.length > 0) && !cartOpen && (
+        <div className="fixed bottom-4 left-4 z-40 flex items-center gap-2 sm:bottom-6 sm:left-6">
+          {cartCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setDrawerInitialView('cart');
+                setCartOpen(true);
+              }}
+              aria-label={`Ir para pagar: ${cartCount} itens, subtotal ${formatBRL(cartSubtotal)}`}
+              className="inline-flex h-11 items-center gap-2 rounded-full bg-[#B4691E] px-3.5 text-xs font-bold whitespace-nowrap text-white shadow-lg transition-transform hover:scale-[1.02] hover:bg-[#935314] sm:px-4"
+            >
+              <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="tabular-nums">{cartCount}</span>
+              <span aria-hidden="true">·</span>
+              <span className="tabular-nums">{formatBRL(cartSubtotal)}</span>
+              <span aria-hidden="true">·</span>
+              <span>Pagar</span>
+            </button>
+          )}
 
-      {/* Floating Order Tracking Button (visible when cart is empty and an order is active) */}
-      {cartCount === 0 && !cartOpen && trackedOrder && (
-        <button
-          type="button"
-          onClick={() => {
-            setOpenToTracking(true);
-            setCartOpen(true);
-          }}
-          aria-label={`Acompanhar pedido: ${getOrderStatusDisplay(trackedOrder.status, trackedOrder.deliveryMode, trackedOrder.statusLabel).label}`}
-          className={`fixed bottom-4 left-4 z-40 inline-flex h-11 items-center gap-2 rounded-full px-4 text-xs font-bold whitespace-nowrap text-white shadow-lg transition-transform hover:scale-[1.02] sm:bottom-6 sm:left-6 ${
-            trackedOrder.status === 'ready'
-              ? 'bg-[#1E7E45] hover:bg-[#166235]'
-              : 'bg-[#2C1E16] hover:bg-[#3F2C21]'
-          }`}
-        >
-          <Clock className="h-4 w-4 shrink-0 text-[#F4B87A]" aria-hidden="true" />
-          <span>
-            Acompanhar ·{' '}
-            {getOrderStatusDisplay(trackedOrder.status, trackedOrder.deliveryMode, trackedOrder.statusLabel).label}
-          </span>
-        </button>
+          {pendingOrders.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setDrawerInitialView('orders_list');
+                setCartOpen(true);
+              }}
+              aria-label={`Acompanhar ${pendingOrders.length} ${pendingOrders.length === 1 ? 'pedido pendente' : 'pedidos pendentes'}`}
+              className={`inline-flex h-11 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold whitespace-nowrap text-white shadow-lg transition-transform hover:scale-[1.02] sm:px-4 ${
+                pendingOrders.some((o) => o.status === 'ready')
+                  ? 'bg-[#1E7E45] hover:bg-[#166235]'
+                  : 'bg-[#2C1E16] hover:bg-[#3F2C21]'
+              }`}
+            >
+              <Clock className="h-4 w-4 shrink-0 text-[#F4B87A]" aria-hidden="true" />
+              <span>
+                Acompanhar ({pendingOrders.length})
+              </span>
+            </button>
+          )}
+        </div>
       )}
 
       {/* Floating WhatsApp Button */}
@@ -429,7 +434,7 @@ export default function App() {
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`Falar no WhatsApp da Cia do Trigo ${STORE_CONFIG.contact.whatsappDisplay}`}
-        className="fixed right-4 bottom-4 z-40 inline-flex h-12 items-center gap-2 rounded-full bg-[#1E7E45] px-4 text-xs font-bold text-white shadow-lg transition-transform hover:scale-[1.03] hover:bg-[#166235] sm:right-6 sm:bottom-6"
+        className="fixed right-4 bottom-4 z-40 inline-flex h-11 w-11 items-center justify-center gap-2 rounded-full bg-[#1E7E45] text-xs font-bold text-white shadow-lg transition-transform hover:scale-[1.03] hover:bg-[#166235] sm:right-6 sm:bottom-6 sm:h-12 sm:w-auto sm:px-4"
       >
         <MessageCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
         <span className="hidden sm:inline">WhatsApp</span>

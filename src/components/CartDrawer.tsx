@@ -29,7 +29,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import QRCode from 'qrcode';
-import {useEffect, useMemo, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import {STORE_CONFIG} from '../data/storeConfig';
 import {
   RemoteStoreStatus,
@@ -38,13 +38,12 @@ import {
   buildSimulatedPixCode,
   buildWhatsAppOrderMessage,
   buildWhatsAppUrl,
-  clearActiveTrackedOrder,
   formatBRL,
   formatBrazilianPhone,
   getOrderStatusDisplay,
+  isOrderPending,
   requestCurrentLocation,
   requestPromoNotifications,
-  saveActiveTrackedOrder,
   saveCustomerProfile,
   sendOrderWebhookIfConfigured,
 } from '../services/catalogService';
@@ -68,11 +67,14 @@ interface CartDrawerProps {
   onProfileChange: (profile: SavedCustomerProfile) => void;
   onOpenOnboarding: () => void;
   remoteStoreStatus?: RemoteStoreStatus | null;
-  trackedOrder: TrackedOrder | null;
-  onTrackedOrderChange: (order: TrackedOrder | null) => void;
-  openToTracking?: boolean;
-  onRefreshTrackedOrder: () => Promise<void>;
-  refreshingOrder?: boolean;
+  trackedOrders: TrackedOrder[];
+  selectedOrderId: string | null;
+  onSelectOrderId: (localId: string | null) => void;
+  onSaveOrder: (order: TrackedOrder) => void;
+  onRemoveTrackedOrder: (localId: string) => void;
+  initialView?: 'cart' | 'orders_list' | 'tracking';
+  onRefreshTrackedOrders: () => Promise<void>;
+  refreshingOrders?: boolean;
 }
 
 type CheckoutStep =
@@ -83,6 +85,7 @@ type CheckoutStep =
   | 'payment'
   | 'pix_qr'
   | 'confirmed'
+  | 'orders_list'
   | 'tracking';
 
 function hasSavedDeliveryInfo(profile: SavedCustomerProfile | null): boolean {
@@ -105,11 +108,14 @@ export function CartDrawer({
   onProfileChange,
   onOpenOnboarding,
   remoteStoreStatus,
-  trackedOrder,
-  onTrackedOrderChange,
-  openToTracking = false,
-  onRefreshTrackedOrder,
-  refreshingOrder = false,
+  trackedOrders,
+  selectedOrderId,
+  onSelectOrderId,
+  onSaveOrder,
+  onRemoveTrackedOrder,
+  initialView = 'cart',
+  onRefreshTrackedOrders,
+  refreshingOrders = false,
 }: CartDrawerProps) {
   const [step, setStep] = useState<CheckoutStep>('cart');
   const [selectedPayment, setSelectedPayment] = useState<PaymentCategory | null>(null);
@@ -160,37 +166,74 @@ export function CartDrawer({
     };
   }, [isOpen, onClose]);
 
+  const pendingOrders = useMemo(
+    () => trackedOrders.filter(isOrderPending),
+    [trackedOrders]
+  );
+
+  const completedOrders = useMemo(
+    () => trackedOrders.filter((order) => !isOrderPending(order)),
+    [trackedOrders]
+  );
+
+  const trackedOrder = useMemo(
+    () =>
+      trackedOrders.find((order) => order.localId === selectedOrderId) ??
+      pendingOrders[0] ??
+      trackedOrders[0] ??
+      null,
+    [trackedOrders, selectedOrderId, pendingOrders]
+  );
+
+  const wasOpenRef = useRef(false);
+
   useEffect(() => {
+    const justOpened = isOpen && !wasOpenRef.current;
+    wasOpenRef.current = isOpen;
+
     if (!isOpen) {
       setStep('cart');
       setWebhookResult(null);
       return;
     }
 
-    if (openToTracking && trackedOrder) {
-      setStep('tracking');
+    if (justOpened) {
+      if (initialView === 'orders_list') {
+        setStep('orders_list');
+      } else if (initialView === 'tracking') {
+        setStep(trackedOrder ? 'tracking' : 'orders_list');
+      } else {
+        setStep('cart');
+      }
+      setLocationError(null);
+      setStepError(null);
     }
+  }, [isOpen, initialView, trackedOrder]);
 
-    if (customerProfile) {
-      setCheckout((prev) => ({
-        ...prev,
-        customerName: customerProfile.customerName || prev.customerName,
-        customerPhone: customerProfile.customerPhone || prev.customerPhone,
-        street: customerProfile.street || prev.street,
-        number: customerProfile.number || prev.number,
-        neighborhood: customerProfile.neighborhood || prev.neighborhood,
-        complement: customerProfile.complement || prev.complement,
-        location: customerProfile.location ?? prev.location ?? null,
-      }));
-      setIsEditingAddress(!hasSavedDeliveryInfo(customerProfile));
-    }
-    setLocationError(null);
-    setStepError(null);
-  }, [isOpen, openToTracking, customerProfile, trackedOrder]);
+  useEffect(() => {
+    if (!isOpen || !customerProfile) return;
+    setCheckout((prev) => ({
+      ...prev,
+      customerName: customerProfile.customerName || prev.customerName,
+      customerPhone: customerProfile.customerPhone || prev.customerPhone,
+      street: customerProfile.street || prev.street,
+      number: customerProfile.number || prev.number,
+      neighborhood: customerProfile.neighborhood || prev.neighborhood,
+      complement: customerProfile.complement || prev.complement,
+      location: customerProfile.location ?? prev.location ?? null,
+    }));
+    setIsEditingAddress(!hasSavedDeliveryInfo(customerProfile));
+  }, [isOpen, customerProfile]);
 
   // If cart becomes empty while on checkout steps, return to cart view
   useEffect(() => {
-    if (items.length === 0 && step !== 'cart' && step !== 'confirmed' && step !== 'tracking') {
+    if (
+      items.length === 0 &&
+      step !== 'cart' &&
+      step !== 'confirmed' &&
+      step !== 'tracking' &&
+      step !== 'orders_list'
+    ) {
       setStep('cart');
     }
   }, [items.length, step]);
@@ -528,8 +571,8 @@ export function CartDrawer({
       whatsappHref: buildWhatsAppUrl(STORE_CONFIG.contact.whatsappNumberE164, snapshotMessage),
     };
 
-    saveActiveTrackedOrder(newTrackedOrder);
-    onTrackedOrderChange(newTrackedOrder);
+    onSaveOrder(newTrackedOrder);
+    onSelectOrderId(newTrackedOrder.localId);
     setWebhookResult(result);
     setSubmittingOrder(false);
     setStep('confirmed');
@@ -539,6 +582,7 @@ export function CartDrawer({
   if (!isOpen) return null;
 
   const isTrackingView = step === 'confirmed' || step === 'tracking';
+  const isOrdersView = isTrackingView || step === 'orders_list';
 
   const totalSteps = isDelivery ? 4 : 3;
   const currentStepNumber =
@@ -563,9 +607,11 @@ export function CartDrawer({
         ? 'Pagamento via Pix'
         : step === 'confirmed'
           ? 'Pedido Enviado'
-          : step === 'tracking'
-            ? 'Acompanhar Pedido'
-            : 'Finalizar Pagamento';
+          : step === 'orders_list'
+            ? 'Pedidos Pendentes'
+            : step === 'tracking'
+              ? 'Acompanhar Pedido'
+              : 'Finalizar Pagamento';
 
   const trackedStatusInfo = trackedOrder
     ? getOrderStatusDisplay(trackedOrder.status, trackedOrder.deliveryMode, trackedOrder.statusLabel)
@@ -584,7 +630,7 @@ export function CartDrawer({
       <div className="flex h-full w-full max-w-lg flex-col bg-[#FAF7F2] shadow-2xl">
         {/* Drawer Header */}
         <div className="border-b border-[#E5DDD0] bg-white px-5 py-4">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               {step !== 'cart' && step !== 'confirmed' ? (
                 <button
@@ -596,13 +642,16 @@ export function CartDrawer({
                     else if (step === 'phone') setStep(isDelivery ? 'address' : 'delivery_mode');
                     else if (step === 'payment') setStep('phone');
                     else if (step === 'pix_qr') setStep('payment');
-                    else if (step === 'tracking') setStep('cart');
+                    else if (step === 'tracking') setStep('orders_list');
+                    else if (step === 'orders_list') setStep('cart');
                   }}
                   aria-label="Voltar para a etapa anterior"
                   className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E5DDD0] bg-[#FAF7F2] text-[#2C1E16] hover:bg-[#F2ECE1]"
                 >
                   <ArrowLeft className="h-4 w-4" />
                 </button>
+              ) : isOrdersView ? (
+                <Clock className="h-5 w-5 text-[#B4691E]" aria-hidden="true" />
               ) : (
                 <ShoppingBag className="h-5 w-5 text-[#B4691E]" aria-hidden="true" />
               )}
@@ -618,14 +667,43 @@ export function CartDrawer({
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Fechar carrinho"
-              className="flex h-10 w-10 items-center justify-center rounded-lg text-[#5E4B3E] hover:bg-[#F2ECE1]"
-            >
-              <X className="h-5 w-5" />
-            </button>
+            <div className="flex items-center gap-1.5">
+              {step === 'cart' && (
+                <button
+                  type="button"
+                  onClick={() => setStep('orders_list')}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E5DDD0] bg-[#FAF7F2] px-2.5 text-xs font-semibold whitespace-nowrap text-[#2C1E16] hover:bg-[#F2ECE1]"
+                >
+                  <Clock className="h-3.5 w-3.5 text-[#B4691E]" aria-hidden="true" />
+                  <span>Acompanhar</span>
+                  {pendingOrders.length > 0 && (
+                    <span className="font-bold text-[#B4691E] tabular-nums">
+                      ({pendingOrders.length})
+                    </span>
+                  )}
+                </button>
+              )}
+
+              {step === 'orders_list' && items.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setStep('cart')}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E5DDD0] bg-[#FAF7F2] px-2.5 text-xs font-semibold whitespace-nowrap text-[#2C1E16] hover:bg-[#F2ECE1]"
+                >
+                  <ShoppingBag className="h-3.5 w-3.5 text-[#B4691E]" aria-hidden="true" />
+                  <span>Carrinho ({items.reduce((s, i) => s + i.quantity, 0)})</span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Fechar painel"
+                className="flex h-10 w-10 items-center justify-center rounded-lg text-[#5E4B3E] hover:bg-[#F2ECE1]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
           </div>
 
           {currentStepNumber > 0 && (
@@ -644,7 +722,7 @@ export function CartDrawer({
 
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto px-5 py-5">
-          {remoteStoreStatus && !remoteStoreStatus.acceptingOrders && !isTrackingView && (
+          {remoteStoreStatus && !remoteStoreStatus.acceptingOrders && !isOrdersView && (
             <div className="mb-4 flex items-start gap-2 rounded-xl border border-[#E6C7BA] bg-[#FDF1EC] p-3.5 text-xs text-[#8A3B12]">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <div>
@@ -663,36 +741,261 @@ export function CartDrawer({
             </div>
           )}
 
-          {/* ACTIVE ORDER BANNER INSIDE CART */}
-          {step === 'cart' && trackedOrder && trackedStatusInfo && (
+          {/* PENDING ORDERS SUMMARY BANNER INSIDE CART */}
+          {step === 'cart' && pendingOrders.length > 0 && (
             <div className="mb-4 rounded-xl border border-[#E5C59F] bg-[#FFF8EE] p-3.5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-[11px] font-semibold tracking-wider text-[#935314] uppercase">
-                    Pedido #{trackedOrder.orderNumber || trackedOrder.remoteOrderId || trackedOrder.localId}
+                    {pendingOrders.length === 1
+                      ? `Pedido pendente #${pendingOrders[0].orderNumber || pendingOrders[0].remoteOrderId || pendingOrders[0].localId}`
+                      : `${pendingOrders.length} pedidos pendentes`}
                   </p>
                   <p className="mt-0.5 text-sm font-bold text-[#2C1E16]">
-                    {trackedStatusInfo.label}
+                    {
+                      getOrderStatusDisplay(
+                        pendingOrders[0].status,
+                        pendingOrders[0].deliveryMode,
+                        pendingOrders[0].statusLabel
+                      ).label
+                    }
                   </p>
                   <p className="mt-0.5 text-xs text-[#5E4B3E]">
-                    {trackedOrder.items.reduce((s, i) => s + i.quantity, 0)} itens ·{' '}
-                    <span className="font-semibold tabular-nums">{formatBRL(trackedOrder.total)}</span>
+                    {pendingOrders.length === 1
+                      ? `${pendingOrders[0].items.reduce((s, i) => s + i.quantity, 0)} itens · ${formatBRL(pendingOrders[0].total)}`
+                      : 'Clique para ver todos os pedidos pendentes e acompanhar'}
                   </p>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setStep('tracking')}
+                  onClick={() => {
+                    if (pendingOrders.length === 1) {
+                      onSelectOrderId(pendingOrders[0].localId);
+                      setStep('tracking');
+                    } else {
+                      setStep('orders_list');
+                    }
+                  }}
                   className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-[#B4691E] px-3 text-xs font-bold text-white hover:bg-[#935314]"
                 >
                   <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Acompanhar</span>
+                  <span>{pendingOrders.length === 1 ? 'Acompanhar' : 'Ver pedidos'}</span>
                 </button>
               </div>
             </div>
           )}
 
+          {/* PENDING ORDERS LIST VIEW */}
+          {step === 'orders_list' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="text-xs font-semibold tracking-wider text-[#5E4B3E] uppercase">
+                    Em andamento ({pendingOrders.length})
+                  </p>
+                </div>
+                {trackedOrders.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void onRefreshTrackedOrders();
+                    }}
+                    disabled={refreshingOrders}
+                    className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[#D9CEBE] bg-white px-2.5 text-xs font-semibold text-[#2C1E16] hover:bg-[#F2ECE1] disabled:opacity-60"
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${refreshingOrders ? 'animate-spin' : ''}`}
+                      aria-hidden="true"
+                    />
+                    <span>{refreshingOrders ? 'Atualizando...' : 'Atualizar status'}</span>
+                  </button>
+                )}
+              </div>
+
+              {trackedOrders.length === 0 ? (
+                <div className="flex flex-col items-center justify-center rounded-xl border border-[#E5DDD0] bg-white px-5 py-12 text-center">
+                  <div className="flex h-13 w-13 items-center justify-center rounded-full bg-[#F2ECE1] text-[#B4691E]">
+                    <Clock className="h-6 w-6" aria-hidden="true" />
+                  </div>
+                  <p className="mt-4 text-base font-semibold text-[#2C1E16]">
+                    Nenhum pedido pendente
+                  </p>
+                  <p className="mt-1 max-w-xs text-xs leading-relaxed text-[#5E4B3E]">
+                    Assim que você enviar um pedido pelo carrinho, ele aparecerá aqui para acompanhar cada etapa do preparo até a entrega ou retirada.
+                  </p>
+                  {items.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => setStep('cart')}
+                      className="mt-5 inline-flex min-h-11 items-center justify-center rounded-lg bg-[#B4691E] px-5 text-sm font-bold text-white hover:bg-[#935314]"
+                    >
+                      Ir para o carrinho
+                    </button>
+                  ) : (
+                    <a
+                      href="#cardapio"
+                      onClick={onClose}
+                      className="mt-5 inline-flex min-h-11 items-center justify-center rounded-lg bg-[#B4691E] px-5 text-sm font-bold text-white hover:bg-[#935314]"
+                    >
+                      Explorar cardápio
+                    </a>
+                  )}
+                </div>
+              ) : (
+                <>
+                  {pendingOrders.length === 0 ? (
+                    <div className="rounded-xl border border-[#E5DDD0] bg-white p-4 text-center text-xs text-[#5E4B3E]">
+                      Nenhum pedido pendente no momento. Veja seus pedidos anteriores abaixo.
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {pendingOrders.map((order) => {
+                        const statusInfo = getOrderStatusDisplay(
+                          order.status,
+                          order.deliveryMode,
+                          order.statusLabel
+                        );
+                        const orderCode =
+                          order.orderNumber || order.remoteOrderId || order.localId;
+                        const itemsSummary = order.items
+                          .map((i) => `${i.quantity}x ${i.name}`)
+                          .join(', ');
+
+                        return (
+                          <div
+                            key={order.localId}
+                            className="rounded-xl border border-[#E5DDD0] bg-white p-4"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="text-[11px] font-semibold tracking-wider text-[#5E4B3E] uppercase">
+                                  Pedido #{orderCode} ·{' '}
+                                  <span className="tabular-nums">
+                                    {new Date(order.createdAt).toLocaleTimeString('pt-BR', {
+                                      hour: '2-digit',
+                                      minute: '2-digit',
+                                    })}
+                                  </span>
+                                </p>
+                                <p className="mt-0.5 text-sm font-bold text-[#2C1E16]">
+                                  {statusInfo.label}
+                                </p>
+                              </div>
+                              <span className="shrink-0 text-sm font-bold text-[#2C1E16] tabular-nums">
+                                {formatBRL(order.total)}
+                              </span>
+                            </div>
+
+                            <div
+                              className="mt-2.5 flex gap-1"
+                              aria-label={`Etapa ${statusInfo.stepIndex + 1} de 4`}
+                            >
+                              {[0, 1, 2, 3].map((idx) => (
+                                <div
+                                  key={idx}
+                                  className={`h-1.5 flex-1 rounded-full ${
+                                    statusInfo.stepIndex >= idx
+                                      ? order.status === 'ready'
+                                        ? 'bg-[#1E7E45]'
+                                        : 'bg-[#B4691E]'
+                                      : 'bg-[#EDE6DA]'
+                                  }`}
+                                />
+                              ))}
+                            </div>
+
+                            <p className="mt-2.5 line-clamp-2 text-xs text-[#5E4B3E]">
+                              {itemsSummary}
+                            </p>
+
+                            <div className="mt-3 flex items-center justify-between gap-2 border-t border-[#F2ECE1] pt-3">
+                              <span className="text-[11px] font-medium text-[#5E4B3E]">
+                                {order.deliveryMode === 'delivery'
+                                  ? 'Entrega (delivery)'
+                                  : 'Retirada no balcão'}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onSelectOrderId(order.localId);
+                                  setStep('tracking');
+                                }}
+                                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#B4691E] px-3 text-xs font-bold text-white hover:bg-[#935314]"
+                              >
+                                <span>Acompanhar pedido</span>
+                                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {completedOrders.length > 0 && (
+                    <div className="space-y-2.5 pt-2">
+                      <p className="text-xs font-semibold tracking-wider text-[#5E4B3E] uppercase">
+                        Concluídos / anteriores ({completedOrders.length})
+                      </p>
+                      {completedOrders.map((order) => {
+                        const statusInfo = getOrderStatusDisplay(
+                          order.status,
+                          order.deliveryMode,
+                          order.statusLabel
+                        );
+                        const orderCode =
+                          order.orderNumber || order.remoteOrderId || order.localId;
+
+                        return (
+                          <div
+                            key={order.localId}
+                            className="rounded-xl border border-[#E5DDD0] bg-white/80 p-3.5"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="text-[11px] font-semibold text-[#5E4B3E]">
+                                  Pedido #{orderCode} · {statusInfo.label}
+                                </p>
+                                <p className="mt-0.5 truncate text-xs text-[#2C1E16]">
+                                  {order.items.map((i) => `${i.quantity}x ${i.name}`).join(', ')}
+                                </p>
+                              </div>
+                              <span className="shrink-0 text-xs font-bold text-[#2C1E16] tabular-nums">
+                                {formatBRL(order.total)}
+                              </span>
+                            </div>
+
+                            <div className="mt-2.5 flex items-center justify-end gap-3">
+                              <button
+                                type="button"
+                                onClick={() => onRemoveTrackedOrder(order.localId)}
+                                className="text-xs font-medium text-[#7A6B60] hover:text-[#9B2C2C] hover:underline"
+                              >
+                                Remover
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  onSelectOrderId(order.localId);
+                                  setStep('tracking');
+                                }}
+                                className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-[#D9CEBE] bg-white px-2.5 text-xs font-semibold text-[#2C1E16] hover:bg-[#F2ECE1]"
+                              >
+                                <span>Ver detalhes</span>
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+
           {/* EMPTY CART */}
-          {items.length === 0 && !isTrackingView && (
+          {items.length === 0 && !isOrdersView && (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#F2ECE1] text-[#B4691E]">
                 <ShoppingBag className="h-6 w-6" aria-hidden="true" />
@@ -1469,16 +1772,16 @@ export function CartDrawer({
                   <button
                     type="button"
                     onClick={() => {
-                      void onRefreshTrackedOrder();
+                      void onRefreshTrackedOrders();
                     }}
-                    disabled={refreshingOrder}
+                    disabled={refreshingOrders}
                     className="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-[#D9CEBE] bg-[#FAF7F2] px-2.5 text-xs font-semibold text-[#2C1E16] hover:bg-[#F2ECE1] disabled:opacity-60"
                   >
                     <RefreshCw
-                      className={`h-3.5 w-3.5 ${refreshingOrder ? 'animate-spin' : ''}`}
+                      className={`h-3.5 w-3.5 ${refreshingOrders ? 'animate-spin' : ''}`}
                       aria-hidden="true"
                     />
-                    <span>{refreshingOrder ? 'Atualizando...' : 'Atualizar status'}</span>
+                    <span>{refreshingOrders ? 'Atualizando...' : 'Atualizar status'}</span>
                   </button>
                 </div>
 
@@ -1649,6 +1952,15 @@ export function CartDrawer({
 
                 <button
                   type="button"
+                  onClick={() => setStep('orders_list')}
+                  className="flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-[#D9CEBE] bg-white px-4 text-xs font-semibold text-[#2C1E16] hover:bg-[#F2ECE1]"
+                >
+                  <Clock className="h-3.5 w-3.5 text-[#B4691E]" aria-hidden="true" />
+                  <span>Ver todos os pedidos pendentes ({pendingOrders.length})</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={onClose}
                   className="flex min-h-11 w-full items-center justify-center rounded-xl bg-[#B4691E] px-4 text-sm font-bold text-white hover:bg-[#935314]"
                 >
@@ -1658,14 +1970,13 @@ export function CartDrawer({
                 <button
                   type="button"
                   onClick={() => {
-                    clearActiveTrackedOrder();
-                    onTrackedOrderChange(null);
+                    onRemoveTrackedOrder(trackedOrder.localId);
                     setWebhookResult(null);
-                    setStep('cart');
+                    setStep('orders_list');
                   }}
                   className="flex min-h-9 w-full items-center justify-center text-xs font-medium text-[#5E4B3E] hover:text-[#2C1E16] hover:underline"
                 >
-                  Encerrar acompanhamento deste pedido
+                  Remover este pedido do acompanhamento
                 </button>
               </div>
             </div>
@@ -1673,7 +1984,7 @@ export function CartDrawer({
         </div>
 
         {/* Sticky Footer CTA based on current step */}
-        {items.length > 0 && !isTrackingView && (
+        {items.length > 0 && !isOrdersView && (
           <div className="border-t border-[#E5DDD0] bg-white px-5 py-4">
             <div className="space-y-1.5 text-sm">
               <div className="flex items-center justify-between text-[#5E4B3E]">

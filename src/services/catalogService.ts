@@ -16,34 +16,64 @@ import {
 } from '../types/store';
 
 const CUSTOMER_PROFILE_STORAGE_KEY = 'cia_do_trigo_customer_profile_v1';
-const ACTIVE_ORDER_STORAGE_KEY = 'cia_do_trigo_active_order_v1';
+const LEGACY_ACTIVE_ORDER_STORAGE_KEY = 'cia_do_trigo_active_order_v1';
+const ORDERS_STORAGE_KEY = 'cia_do_trigo_orders_v1';
 
-export function loadActiveTrackedOrder(): TrackedOrder | null {
+export function isOrderPending(order: TrackedOrder): boolean {
+  return order.status !== 'completed' && order.status !== 'cancelled';
+}
+
+export function loadTrackedOrders(): TrackedOrder[] {
   try {
-    const raw = window.localStorage.getItem(ACTIVE_ORDER_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as TrackedOrder;
-    if (!parsed || !parsed.localId || !Array.isArray(parsed.items)) return null;
-    return parsed;
+    const raw = window.localStorage.getItem(ORDERS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.filter(
+          (o): o is TrackedOrder => Boolean(o && o.localId && Array.isArray(o.items))
+        );
+      }
+    }
+
+    const legacyRaw = window.localStorage.getItem(LEGACY_ACTIVE_ORDER_STORAGE_KEY);
+    if (legacyRaw) {
+      const legacy = JSON.parse(legacyRaw) as TrackedOrder;
+      if (legacy && legacy.localId && Array.isArray(legacy.items)) {
+        const migrated = [legacy];
+        window.localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(migrated));
+        window.localStorage.removeItem(LEGACY_ACTIVE_ORDER_STORAGE_KEY);
+        return migrated;
+      }
+    }
+    return [];
   } catch {
-    return null;
+    return [];
   }
 }
 
-export function saveActiveTrackedOrder(order: TrackedOrder): void {
+export function saveTrackedOrders(orders: TrackedOrder[]): void {
   try {
-    window.localStorage.setItem(ACTIVE_ORDER_STORAGE_KEY, JSON.stringify(order));
+    window.localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders.slice(0, 20)));
   } catch {
     // Ignore storage quota or privacy-mode errors
   }
 }
 
-export function clearActiveTrackedOrder(): void {
-  try {
-    window.localStorage.removeItem(ACTIVE_ORDER_STORAGE_KEY);
-  } catch {
-    // Ignore storage errors
-  }
+export function upsertTrackedOrder(orders: TrackedOrder[], order: TrackedOrder): TrackedOrder[] {
+  const existingIndex = orders.findIndex((o) => o.localId === order.localId);
+  const next =
+    existingIndex >= 0
+      ? orders.map((o) => (o.localId === order.localId ? order : o))
+      : [order, ...orders];
+  const capped = next.slice(0, 20);
+  saveTrackedOrders(capped);
+  return capped;
+}
+
+export function removeTrackedOrder(orders: TrackedOrder[], localId: string): TrackedOrder[] {
+  const next = orders.filter((o) => o.localId !== localId);
+  saveTrackedOrders(next);
+  return next;
 }
 
 export function loadSavedCustomerProfile(): SavedCustomerProfile | null {
@@ -648,6 +678,119 @@ export async function fetchRemoteOrderStatus(
   }
 
   return null;
+}
+
+export interface BatchOrderRefreshResult {
+  orders: TrackedOrder[];
+  changedOrders: TrackedOrder[];
+}
+
+export async function refreshTrackedOrdersRemoteStatus(
+  orders: TrackedOrder[]
+): Promise<BatchOrderRefreshResult> {
+  const pending = orders.filter(isOrderPending);
+  if (pending.length === 0) {
+    return {orders, changedOrders: []};
+  }
+
+  const checkedAt = new Date().toISOString();
+  const baseUrl = getOrdersAppBaseUrl();
+  if (!baseUrl) {
+    const touched = orders.map((order) =>
+      isOrderPending(order) ? {...order, lastCheckedAt: checkedAt} : order
+    );
+    saveTrackedOrders(touched);
+    return {orders: touched, changedOrders: []};
+  }
+
+  const updatesByLocalId = new Map<string, RemoteOrderStatusResult>();
+
+  // Try batch GET /api/orders first when available
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 4000);
+  try {
+    const response = await fetch(`${baseUrl}/api/orders`, {
+      signal: controller.signal,
+      headers: {Accept: 'application/json'},
+      cache: 'no-store',
+    });
+    if (response.ok) {
+      const raw = (await response.json()) as unknown;
+      const list = Array.isArray(raw)
+        ? (raw as Array<Record<string, unknown>>)
+        : raw && typeof raw === 'object' && ('orders' in raw || 'items' in raw)
+          ? (((raw as {orders?: unknown; items?: unknown}).orders ??
+              (raw as {orders?: unknown; items?: unknown}).items ??
+              []) as Array<Record<string, unknown>>)
+          : null;
+
+      if (Array.isArray(list)) {
+        for (const order of pending) {
+          const matched = matchOrderFromList(list, order);
+          if (matched) {
+            const record = extractOrderRecord(matched);
+            if (record?.statusRaw) {
+              updatesByLocalId.set(order.localId, {
+                status: normalizeOrderTrackingStatus(record.statusRaw),
+                rawLabel: record.statusRaw,
+                remoteOrderId: record.id ?? order.remoteOrderId,
+                orderNumber: record.orderNumber ?? order.orderNumber,
+                updatedAt: record.updatedAt,
+              });
+            }
+          }
+        }
+      }
+    }
+  } catch {
+    // Fallback to per-order checks below
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+
+  // Fallback per-order lookup for pending orders with remoteOrderId not resolved in batch
+  const remainingWithId = pending.filter(
+    (order) => order.remoteOrderId && !updatesByLocalId.has(order.localId)
+  );
+  if (remainingWithId.length > 0) {
+    await Promise.all(
+      remainingWithId.map(async (order) => {
+        const result = await fetchRemoteOrderStatus(order);
+        if (result) {
+          updatesByLocalId.set(order.localId, result);
+        }
+      })
+    );
+  }
+
+  const changedOrders: TrackedOrder[] = [];
+  const nextOrders = orders.map((order) => {
+    if (!isOrderPending(order)) return order;
+    const remote = updatesByLocalId.get(order.localId);
+    if (!remote) {
+      return {...order, lastCheckedAt: checkedAt};
+    }
+
+    const nextOrder: TrackedOrder = {
+      ...order,
+      status: remote.status,
+      statusLabel: remote.rawLabel,
+      remoteOrderId: remote.remoteOrderId ?? order.remoteOrderId,
+      orderNumber: remote.orderNumber ?? order.orderNumber,
+      updatedAt: remote.updatedAt ?? checkedAt,
+      lastCheckedAt: checkedAt,
+      syncedWithServer: true,
+    };
+
+    if (remote.status !== order.status) {
+      changedOrders.push(nextOrder);
+    }
+
+    return nextOrder;
+  });
+
+  saveTrackedOrders(nextOrders);
+  return {orders: nextOrders, changedOrders};
 }
 
 function tlv(id: string, value: string): string {
