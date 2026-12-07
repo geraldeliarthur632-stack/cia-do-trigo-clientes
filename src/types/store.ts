@@ -242,36 +242,6 @@ export interface OrderWebhookPayload {
   notes: string;
 }
 
-export type OrderTrackingStatus =
-  | 'received'
-  | 'preparing'
-  | 'ready'
-  | 'completed'
-  | 'cancelled';
-
-export interface TrackedOrder {
-  localId: string;
-  remoteOrderId?: string;
-  orderNumber?: string;
-  createdAt: string;
-  updatedAt: string;
-  lastCheckedAt?: string;
-  deliveryMode: DeliveryMode;
-  customerName: string;
-  customerPhone: string;
-  addressSummary: string;
-  paymentMethod: string;
-  paymentCategory: PaymentCategory;
-  items: CartItem[];
-  subtotal: number;
-  deliveryFee: number | null;
-  total: number;
-  status: OrderTrackingStatus;
-  statusLabel?: string;
-  syncedWithServer: boolean;
-  whatsappHref: string;
-}
-
 /**
  * Interface preparada para futura integração com painel administrativo ou backend CMS.
  * Permite atualizar preços, disponibilidade, fotos, descrições, promoções, horários,

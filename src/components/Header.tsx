@@ -1,12 +1,10 @@
-import {Clock, Menu, ShoppingBag, X} from 'lucide-react';
+import {Menu, ShoppingBag, X} from 'lucide-react';
 import {useState} from 'react';
 import {BRAND_LOGO_PATH} from '../data/storeConfig';
 
 interface HeaderProps {
   cartCount: number;
-  pendingOrdersCount: number;
   onOpenCart: () => void;
-  onOpenOrders: () => void;
   onOrderNow: () => void;
 }
 
@@ -18,13 +16,7 @@ const NAV_LINKS = [
   {href: '#contato', label: 'Contato'},
 ];
 
-export function Header({
-  cartCount,
-  pendingOrdersCount,
-  onOpenCart,
-  onOpenOrders,
-  onOrderNow,
-}: HeaderProps) {
+export function Header({cartCount, onOpenCart, onOrderNow}: HeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
@@ -61,27 +53,8 @@ export function Header({
           ))}
         </nav>
 
-        {/* Zone 3: Acompanhar + Cart + Primary CTA & Mobile Menu */}
+        {/* Zone 3: Cart + Primary CTA & Mobile Menu */}
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
-          <button
-            type="button"
-            onClick={onOpenOrders}
-            aria-label={
-              pendingOrdersCount > 0
-                ? `Acompanhar pedidos (${pendingOrdersCount} ${pendingOrdersCount === 1 ? 'pendente' : 'pendentes'})`
-                : 'Acompanhar pedidos pendentes'
-            }
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#E5DDD0] bg-white px-2.5 text-xs font-semibold whitespace-nowrap text-[#2C1E16] transition-colors hover:bg-[#F2ECE1] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B4691E] sm:px-3 sm:text-sm"
-          >
-            <Clock className="h-4 w-4 shrink-0 text-[#B4691E]" aria-hidden="true" />
-            <span>Acompanhar</span>
-            {pendingOrdersCount > 0 && (
-              <span className="font-bold text-[#B4691E] tabular-nums">
-                ({pendingOrdersCount})
-              </span>
-            )}
-          </button>
-
           <button
             type="button"
             onClick={onOpenCart}

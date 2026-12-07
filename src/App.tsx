@@ -1,4 +1,4 @@
-import {Clock, MessageCircle, ShoppingBag} from 'lucide-react';
+import {MessageCircle, ShoppingBag} from 'lucide-react';
 import {useCallback, useEffect, useMemo, useState} from 'react';
 import {AboutDeliveryPaymentsSection} from './components/AboutDeliveryPaymentsSection';
 import {CartDrawer} from './components/CartDrawer';
@@ -12,7 +12,7 @@ import {MenuCatalog} from './components/MenuCatalog';
 import {OnboardingModal} from './components/OnboardingModal';
 import {ProductModal} from './components/ProductModal';
 import {MENU_ITEMS} from './data/menuData';
-import {BRAND_LOGO_PATH, STORE_CONFIG} from './data/storeConfig';
+import {STORE_CONFIG} from './data/storeConfig';
 import {
   RemoteStoreStatus,
   buildWhatsAppUrl,
@@ -21,16 +21,9 @@ import {
   fetchRemoteStoreStatus,
   formatBRL,
   getCurrentStoreStatus,
-  getOrderStatusDisplay,
-  getOrdersAppBaseUrl,
-  isOrderPending,
   loadSavedCustomerProfile,
-  loadTrackedOrders,
-  refreshTrackedOrdersRemoteStatus,
-  removeTrackedOrder,
-  upsertTrackedOrder,
 } from './services/catalogService';
-import {CartItem, MenuItem, SavedCustomerProfile, TrackedOrder} from './types/store';
+import {CartItem, MenuItem, SavedCustomerProfile} from './types/store';
 
 const CART_STORAGE_KEY = 'cia_do_trigo_cart_v1';
 
@@ -47,12 +40,6 @@ export default function App() {
   const [customerProfile, setCustomerProfile] = useState<SavedCustomerProfile | null>(() =>
     loadSavedCustomerProfile()
   );
-  const [trackedOrders, setTrackedOrders] = useState<TrackedOrder[]>(() => loadTrackedOrders());
-  const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
-  const [drawerInitialView, setDrawerInitialView] = useState<'cart' | 'orders_list' | 'tracking'>(
-    'cart'
-  );
-  const [refreshingOrders, setRefreshingOrders] = useState(false);
   const [onboardingOpen, setOnboardingOpen] = useState<boolean>(() => {
     const saved = loadSavedCustomerProfile();
     return !saved?.onboardingCompleted;
@@ -94,69 +81,6 @@ export default function App() {
     }, 60_000);
     return () => window.clearInterval(timer);
   }, []);
-
-  const pendingOrders = useMemo(
-    () => trackedOrders.filter(isOrderPending),
-    [trackedOrders]
-  );
-
-  const handleSaveOrder = useCallback((order: TrackedOrder) => {
-    setTrackedOrders((prev) => upsertTrackedOrder(prev, order));
-  }, []);
-
-  const handleRemoveTrackedOrder = useCallback((localId: string) => {
-    setTrackedOrders((prev) => removeTrackedOrder(prev, localId));
-    setSelectedOrderId((prevId) => (prevId === localId ? null : prevId));
-  }, []);
-
-  const refreshTrackedOrders = useCallback(async () => {
-    if (pendingOrders.length === 0) return;
-    setRefreshingOrders(true);
-    try {
-      const {orders: nextOrders, changedOrders} =
-        await refreshTrackedOrdersRemoteStatus(trackedOrders);
-      setTrackedOrders(nextOrders);
-
-      if (
-        changedOrders.length > 0 &&
-        typeof window !== 'undefined' &&
-        'Notification' in window &&
-        window.Notification.permission === 'granted'
-      ) {
-        for (const updated of changedOrders) {
-          const display = getOrderStatusDisplay(
-            updated.status,
-            updated.deliveryMode,
-            updated.statusLabel
-          );
-          try {
-            new window.Notification(
-              `Cia do Trigo · Pedido #${updated.orderNumber || updated.remoteOrderId || updated.localId}`,
-              {
-                body: `${display.label} — ${display.description}`,
-                icon: BRAND_LOGO_PATH,
-              }
-            );
-          } catch {
-            // Ignore browser notification restrictions
-          }
-        }
-      }
-    } finally {
-      setRefreshingOrders(false);
-    }
-  }, [trackedOrders, pendingOrders.length]);
-
-  useEffect(() => {
-    if (pendingOrders.length === 0) return;
-    if (!getOrdersAppBaseUrl()) return;
-
-    const intervalId = window.setInterval(() => {
-      void refreshTrackedOrders();
-    }, 12_000);
-
-    return () => window.clearInterval(intervalId);
-  }, [pendingOrders.length, refreshTrackedOrders]);
 
   const cartCount = useMemo(
     () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
@@ -268,15 +192,7 @@ export default function App() {
 
       <Header
         cartCount={cartCount}
-        pendingOrdersCount={pendingOrders.length}
-        onOpenCart={() => {
-          setDrawerInitialView('cart');
-          setCartOpen(true);
-        }}
-        onOpenOrders={() => {
-          setDrawerInitialView('orders_list');
-          setCartOpen(true);
-        }}
+        onOpenCart={() => setCartOpen(true)}
         onOrderNow={handleOrderNow}
       />
 
@@ -336,10 +252,7 @@ export default function App() {
       {/* Slide-over Cart & Checkout Drawer */}
       <CartDrawer
         isOpen={cartOpen}
-        onClose={() => {
-          setCartOpen(false);
-          setDrawerInitialView('cart');
-        }}
+        onClose={() => setCartOpen(false)}
         items={cartItems}
         onUpdateQuantity={handleUpdateQuantity}
         onRemoveItem={handleRemoveItem}
@@ -347,14 +260,6 @@ export default function App() {
         customerProfile={customerProfile}
         onProfileChange={setCustomerProfile}
         remoteStoreStatus={remoteStoreStatus}
-        trackedOrders={trackedOrders}
-        selectedOrderId={selectedOrderId}
-        onSelectOrderId={setSelectedOrderId}
-        onSaveOrder={handleSaveOrder}
-        onRemoveTrackedOrder={handleRemoveTrackedOrder}
-        initialView={drawerInitialView}
-        onRefreshTrackedOrders={refreshTrackedOrders}
-        refreshingOrders={refreshingOrders}
         onOpenOnboarding={() => {
           setCartOpen(false);
           setReturnToCartAfterOnboarding(true);
@@ -372,10 +277,7 @@ export default function App() {
           <span className="flex-1 font-medium">{addedFeedback}</span>
           <button
             type="button"
-            onClick={() => {
-              setDrawerInitialView('cart');
-              setCartOpen(true);
-            }}
+            onClick={() => setCartOpen(true)}
             className="shrink-0 font-bold text-[#F4B87A] underline underline-offset-2"
           >
             Ir para pagar
@@ -383,49 +285,21 @@ export default function App() {
         </div>
       )}
 
-      {/* Floating Cart + Acompanhar Action Bar */}
-      {(cartCount > 0 || pendingOrders.length > 0) && !cartOpen && (
-        <div className="fixed bottom-4 left-4 z-40 flex items-center gap-2 sm:bottom-6 sm:left-6">
-          {cartCount > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                setDrawerInitialView('cart');
-                setCartOpen(true);
-              }}
-              aria-label={`Ir para pagar: ${cartCount} itens, subtotal ${formatBRL(cartSubtotal)}`}
-              className="inline-flex h-11 items-center gap-2 rounded-full bg-[#B4691E] px-3.5 text-xs font-bold whitespace-nowrap text-white shadow-lg transition-transform hover:scale-[1.02] hover:bg-[#935314] sm:px-4"
-            >
-              <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span className="tabular-nums">{cartCount}</span>
-              <span aria-hidden="true">·</span>
-              <span className="tabular-nums">{formatBRL(cartSubtotal)}</span>
-              <span aria-hidden="true">·</span>
-              <span>Pagar</span>
-            </button>
-          )}
-
-          {pendingOrders.length > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                setDrawerInitialView('orders_list');
-                setCartOpen(true);
-              }}
-              aria-label={`Acompanhar ${pendingOrders.length} ${pendingOrders.length === 1 ? 'pedido pendente' : 'pedidos pendentes'}`}
-              className={`inline-flex h-11 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold whitespace-nowrap text-white shadow-lg transition-transform hover:scale-[1.02] sm:px-4 ${
-                pendingOrders.some((o) => o.status === 'ready')
-                  ? 'bg-[#1E7E45] hover:bg-[#166235]'
-                  : 'bg-[#2C1E16] hover:bg-[#3F2C21]'
-              }`}
-            >
-              <Clock className="h-4 w-4 shrink-0 text-[#F4B87A]" aria-hidden="true" />
-              <span>
-                Acompanhar ({pendingOrders.length})
-              </span>
-            </button>
-          )}
-        </div>
+      {/* Floating Cart Button */}
+      {cartCount > 0 && !cartOpen && (
+        <button
+          type="button"
+          onClick={() => setCartOpen(true)}
+          aria-label={`Ir para pagar: ${cartCount} itens, subtotal ${formatBRL(cartSubtotal)}`}
+          className="fixed bottom-4 left-4 z-40 inline-flex h-11 items-center gap-2 rounded-full bg-[#B4691E] px-4 text-xs font-bold whitespace-nowrap text-white shadow-lg transition-transform hover:scale-[1.02] hover:bg-[#935314] sm:bottom-6 sm:left-6"
+        >
+          <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="tabular-nums">{cartCount}</span>
+          <span aria-hidden="true">·</span>
+          <span className="tabular-nums">{formatBRL(cartSubtotal)}</span>
+          <span aria-hidden="true">·</span>
+          <span>Ir para pagar</span>
+        </button>
       )}
 
       {/* Floating WhatsApp Button */}
