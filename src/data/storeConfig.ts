@@ -1,14 +1,14 @@
 import {MenuSectionMeta, PaymentCategory, StoreConfig} from '../types/store';
 
-export const BRAND_LOGO_PATH = '/assets/aistudio/image_a8171955.png';
-export const STORE_COVER_PATH = '/assets/aiqfome/cover.png';
+export const BRAND_LOGO_PATH = '/assets/aistudio/image_a8171955.webp';
+export const STORE_COVER_PATH = '/assets/aiqfome/cover.webp';
 
 export const REAL_SHOWCASE_IMAGES = {
-  paoFrances: '/assets/aiqfome/542f3f10e04a6db1.png',
-  tortaCookies: '/assets/aiqfome/ab59a243ff2a42419f6b982e7f2c3b2f5ec37582.png',
-  croissant: '/assets/aiqfome/6e5452553013cc737317116cb6482492e5ac9139.png',
-  lancheCapa: '/assets/aiqfome/cover.png',
-  salgadinhosEncomenda: '/assets/aiqfome/d929ee9b60e319652b932.png',
+  paoFrances: '/assets/aiqfome/542f3f10e04a6db1.webp',
+  tortaCookies: '/assets/aiqfome/ab59a243ff2a42419f6b982e7f2c3b2f5ec37582.webp',
+  croissant: '/assets/aiqfome/6e5452553013cc737317116cb6482492e5ac9139.webp',
+  lancheCapa: '/assets/aiqfome/cover.webp',
+  salgadinhosEncomenda: '/assets/aiqfome/d929ee9b60e319652b932.webp',
 } as const;
 
 export const PAYMENT_CATEGORIES: Array<{

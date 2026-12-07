@@ -215,6 +215,7 @@ export function ProductModal({item, onClose, onAddToCart}: ProductModalProps) {
             imageKey={item.imageKey}
             photoUrl={item.photoUrl}
             alt={item.name}
+            priority
             className="aspect-[16/10] max-h-60 w-full"
           />
           <button

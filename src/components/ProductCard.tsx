@@ -17,9 +17,15 @@ interface ProductCardProps {
     selectedOptions?: string[],
     itemNotes?: string
   ) => void;
+  priority?: boolean;
 }
 
-export function ProductCard({item, onSelectItem, onAddToCart}: ProductCardProps) {
+export function ProductCard({
+  item,
+  onSelectItem,
+  onAddToCart,
+  priority = false,
+}: ProductCardProps) {
   const [quantity, setQuantity] = useState<number>(1);
   const [justAdded, setJustAdded] = useState<boolean>(false);
 
@@ -81,6 +87,7 @@ export function ProductCard({item, onSelectItem, onAddToCart}: ProductCardProps)
           imageKey={item.imageKey}
           photoUrl={item.photoUrl}
           alt={item.name}
+          priority={priority}
           className="aspect-[4/3] w-full shrink-0"
         />
       </div>

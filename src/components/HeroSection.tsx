@@ -87,6 +87,9 @@ export function HeroSection({storeStatus, onOrderNow}: HeroSectionProps) {
               <img
                 src={REAL_SHOWCASE_IMAGES.paoFrances}
                 alt="Pão francês fresco da Panificadora e Confeitaria Cia do Trigo"
+                loading="eager"
+                decoding="async"
+                fetchPriority="high"
                 className="h-full w-full object-cover"
               />
             </div>
@@ -94,6 +97,9 @@ export function HeroSection({storeStatus, onOrderNow}: HeroSectionProps) {
               <img
                 src={REAL_SHOWCASE_IMAGES.tortaCookies}
                 alt="Torta Cookies recheada com Nutella da Cia do Trigo"
+                loading="eager"
+                decoding="async"
+                fetchPriority="high"
                 className="h-full w-full object-cover"
               />
             </div>
@@ -101,6 +107,9 @@ export function HeroSection({storeStatus, onOrderNow}: HeroSectionProps) {
               <img
                 src={REAL_SHOWCASE_IMAGES.lancheCapa}
                 alt="Lanche artesanal na chapa da Cia do Trigo"
+                loading="eager"
+                decoding="async"
+                fetchPriority="high"
                 className="h-full w-full object-cover"
               />
             </div>
@@ -108,6 +117,9 @@ export function HeroSection({storeStatus, onOrderNow}: HeroSectionProps) {
               <img
                 src={REAL_SHOWCASE_IMAGES.croissant}
                 alt="Croissant artesanal assado da Cia do Trigo"
+                loading="eager"
+                decoding="async"
+                fetchPriority="high"
                 className="h-full w-full object-cover"
               />
             </div>

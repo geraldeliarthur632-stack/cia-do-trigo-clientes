@@ -41,6 +41,9 @@ export function CateringSection() {
             <img
               src={REAL_SHOWCASE_IMAGES.salgadinhosEncomenda}
               alt="Salgadinhos sortidos preparados pela Panificadora e Confeitaria Cia do Trigo para encomendas"
+              loading="lazy"
+              decoding="async"
+              fetchPriority="low"
               className="h-full w-full object-cover"
             />
           </div>

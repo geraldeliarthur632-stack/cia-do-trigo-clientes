@@ -10,7 +10,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 29.5,
     "available": true,
     "imageKey": "svg_combo",
-    "photoUrl": "/assets/pedeai/item-15232705-3eeca918605e.jpg"
+    "photoUrl": "/assets/pedeai/item-15232705-3eeca918605e.webp"
   },
   {
     "id": "item-15232706",
@@ -21,7 +21,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 24.25,
     "available": true,
     "imageKey": "svg_combo",
-    "photoUrl": "/assets/pedeai/item-15232706-06bbf6805f54.jpg"
+    "photoUrl": "/assets/pedeai/item-15232706-06bbf6805f54.webp"
   },
   {
     "id": "item-15232707",
@@ -32,7 +32,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 80,
     "available": true,
     "imageKey": "svg_combo",
-    "photoUrl": "/assets/pedeai/item-15232707-41e4406cbcf9.jpg"
+    "photoUrl": "/assets/pedeai/item-15232707-41e4406cbcf9.webp"
   },
   {
     "id": "item-15232708",
@@ -43,7 +43,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 22.9,
     "available": true,
     "imageKey": "svg_combo",
-    "photoUrl": "/assets/pedeai/item-15232708-bfe5d3474eb6.jpg"
+    "photoUrl": "/assets/pedeai/item-15232708-bfe5d3474eb6.webp"
   },
   {
     "id": "item-15232709",
@@ -54,7 +54,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 9.99,
     "available": true,
     "imageKey": "svg_combo",
-    "photoUrl": "/assets/pedeai/item-15232709-f91591a9416f.jpg"
+    "photoUrl": "/assets/pedeai/item-15232709-f91591a9416f.webp"
   },
   {
     "id": "item-15232710",
@@ -67,7 +67,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "available": true,
     "promoLabel": "Promoção",
     "imageKey": "svg_combo",
-    "photoUrl": "/assets/aiqfome/15c12945923b4f0b58e274c399130de7dec6ff38.png"
+    "photoUrl": "/assets/aiqfome/15c12945923b4f0b58e274c399130de7dec6ff38.webp"
   },
   {
     "id": "item-15232711",
@@ -155,7 +155,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "lanche",
-    "photoUrl": "/assets/aiqfome/f7ca9a395099df35e07fc134d1c44e0593596e1d.png"
+    "photoUrl": "/assets/aiqfome/f7ca9a395099df35e07fc134d1c44e0593596e1d.webp"
   },
   {
     "id": "item-15232712",
@@ -243,7 +243,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "lanche",
-    "photoUrl": "/assets/aiqfome/499bc27891558628fcfddc2e94c4234a07397707.png"
+    "photoUrl": "/assets/aiqfome/499bc27891558628fcfddc2e94c4234a07397707.webp"
   },
   {
     "id": "item-15232713",
@@ -284,7 +284,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "lanche",
-    "photoUrl": "/assets/aiqfome/61ae38465d1d0a2.png"
+    "photoUrl": "/assets/aiqfome/61ae38465d1d0a2.webp"
   },
   {
     "id": "item-15232714",
@@ -372,7 +372,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "lanche",
-    "photoUrl": "/assets/aiqfome/79bb76781dc8bf8a5689935586eb44b25511b7d9.png"
+    "photoUrl": "/assets/aiqfome/79bb76781dc8bf8a5689935586eb44b25511b7d9.webp"
   },
   {
     "id": "item-15232715",
@@ -393,7 +393,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 13.2,
     "available": true,
     "imageKey": "lanche",
-    "photoUrl": "/assets/aiqfome/583679d3b6fb78a69bada.png"
+    "photoUrl": "/assets/aiqfome/583679d3b6fb78a69bada.webp"
   },
   {
     "id": "item-15232717",
@@ -404,7 +404,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 12.1,
     "available": true,
     "imageKey": "lanche",
-    "photoUrl": "/assets/aiqfome/2092abf5629d0ba06701c8b85ad9263b999ca82a.png"
+    "photoUrl": "/assets/aiqfome/2092abf5629d0ba06701c8b85ad9263b999ca82a.webp"
   },
   {
     "id": "item-15232718",
@@ -415,7 +415,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 14.5,
     "available": true,
     "imageKey": "lanche",
-    "photoUrl": "/assets/pedeai/item-15232718-efef96ea2352.jpg"
+    "photoUrl": "/assets/pedeai/item-15232718-efef96ea2352.webp"
   },
   {
     "id": "item-15232719",
@@ -503,7 +503,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "lanche",
-    "photoUrl": "/assets/aiqfome/7067c8a904b89f3b729da7a1f3f73469b58ef2df.png"
+    "photoUrl": "/assets/aiqfome/7067c8a904b89f3b729da7a1f3f73469b58ef2df.webp"
   },
   {
     "id": "item-15232720",
@@ -591,7 +591,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "lanche",
-    "photoUrl": "/assets/aiqfome/c2a8953ea4591d03dc30e7642981c092feb020b7.png"
+    "photoUrl": "/assets/aiqfome/c2a8953ea4591d03dc30e7642981c092feb020b7.webp"
   },
   {
     "id": "item-15232721",
@@ -698,7 +698,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "available": true,
     "featured": true,
     "imageKey": "lanche",
-    "photoUrl": "/assets/pedeai/item-15232721-915c17ea6b26.jpg"
+    "photoUrl": "/assets/pedeai/item-15232721-915c17ea6b26.webp"
   },
   {
     "id": "item-15232722",
@@ -786,7 +786,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "lanche",
-    "photoUrl": "/assets/aiqfome/0f33187e1190aa30f58f0.png"
+    "photoUrl": "/assets/aiqfome/0f33187e1190aa30f58f0.webp"
   },
   {
     "id": "item-15232723",
@@ -875,7 +875,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "available": true,
     "featured": true,
     "imageKey": "lanche",
-    "photoUrl": "/assets/aiqfome/c190da1ac1203eff7ffebce5d48f8428bff9c528.png"
+    "photoUrl": "/assets/aiqfome/c190da1ac1203eff7ffebce5d48f8428bff9c528.webp"
   },
   {
     "id": "item-15232724",
@@ -963,7 +963,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "lanche",
-    "photoUrl": "/assets/aiqfome/707d9f4c135696618d4b9de3dd536b298cf0bc20.png"
+    "photoUrl": "/assets/aiqfome/707d9f4c135696618d4b9de3dd536b298cf0bc20.webp"
   },
   {
     "id": "item-15232725",
@@ -1051,7 +1051,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "lanche",
-    "photoUrl": "/assets/pedeai/item-15232725-047ee7989078.jpg"
+    "photoUrl": "/assets/pedeai/item-15232725-047ee7989078.webp"
   },
   {
     "id": "item-15232726",
@@ -1139,7 +1139,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "lanche",
-    "photoUrl": "/assets/pedeai/item-15232726-d87c2ceed281.jpg"
+    "photoUrl": "/assets/pedeai/item-15232726-d87c2ceed281.webp"
   },
   {
     "id": "item-15232727",
@@ -1227,7 +1227,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "lanche",
-    "photoUrl": "/assets/aiqfome/cfe9cfcf335678cc4400e.png"
+    "photoUrl": "/assets/aiqfome/cfe9cfcf335678cc4400e.webp"
   },
   {
     "id": "item-15232728",
@@ -1417,7 +1417,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 16.95,
     "available": true,
     "imageKey": "lanche",
-    "photoUrl": "/assets/aiqfome/60813202e37b4431431db4dd7051fb24f255c4ea.png"
+    "photoUrl": "/assets/aiqfome/60813202e37b4431431db4dd7051fb24f255c4ea.webp"
   },
   {
     "id": "item-15232758",
@@ -1467,7 +1467,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "lanche",
-    "photoUrl": "/assets/pedeai/item-15232758-b483f4424136.jpg"
+    "photoUrl": "/assets/pedeai/item-15232758-b483f4424136.webp"
   },
   {
     "id": "item-15232759",
@@ -1625,7 +1625,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "salgado",
-    "photoUrl": "/assets/aiqfome/b98116a179bce02e73f.png"
+    "photoUrl": "/assets/aiqfome/b98116a179bce02e73f.webp"
   },
   {
     "id": "item-15232730",
@@ -1684,7 +1684,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "salgado",
-    "photoUrl": "/assets/aiqfome/f52e3bcd3ef4ee515.png"
+    "photoUrl": "/assets/aiqfome/f52e3bcd3ef4ee515.webp"
   },
   {
     "id": "item-15232731",
@@ -1725,7 +1725,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "salgado",
-    "photoUrl": "/assets/aiqfome/ff6f533443db4d7d1fa6be10981804d5904a0b44.png"
+    "photoUrl": "/assets/aiqfome/ff6f533443db4d7d1fa6be10981804d5904a0b44.webp"
   },
   {
     "id": "item-15691080",
@@ -1806,7 +1806,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "salgado",
-    "photoUrl": "/assets/aiqfome/220e9a47bc17b00e55439.png"
+    "photoUrl": "/assets/aiqfome/220e9a47bc17b00e55439.webp"
   },
   {
     "id": "item-15232733",
@@ -1847,7 +1847,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "salgado",
-    "photoUrl": "/assets/aiqfome/86d9afdfeb674b2a22.png"
+    "photoUrl": "/assets/aiqfome/86d9afdfeb674b2a22.webp"
   },
   {
     "id": "item-15232734",
@@ -1888,7 +1888,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "salgado",
-    "photoUrl": "/assets/aiqfome/a6e7d355812c7ffddd.png"
+    "photoUrl": "/assets/aiqfome/a6e7d355812c7ffddd.webp"
   },
   {
     "id": "item-15232735",
@@ -1979,7 +1979,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 22.9,
     "available": true,
     "imageKey": "salgado",
-    "photoUrl": "/assets/aiqfome/f1ca140eef36fdcd6edc4.png"
+    "photoUrl": "/assets/aiqfome/f1ca140eef36fdcd6edc4.webp"
   },
   {
     "id": "item-15232738",
@@ -1990,7 +1990,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 67.5,
     "available": true,
     "imageKey": "salgado",
-    "photoUrl": "/assets/aiqfome/d929ee9b60e319652b932.png"
+    "photoUrl": "/assets/aiqfome/d929ee9b60e319652b932.webp"
   },
   {
     "id": "item-15232739",
@@ -2001,7 +2001,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 135,
     "available": true,
     "imageKey": "salgado",
-    "photoUrl": "/assets/pedeai/item-15232739-77d2cf9454a6.jpg"
+    "photoUrl": "/assets/pedeai/item-15232739-77d2cf9454a6.webp"
   },
   {
     "id": "item-15558088",
@@ -2105,7 +2105,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "salgado",
-    "photoUrl": "/assets/aiqfome/6500b54e763025c7.png"
+    "photoUrl": "/assets/aiqfome/6500b54e763025c7.webp"
   },
   {
     "id": "item-15232741",
@@ -2117,7 +2117,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "available": true,
     "featured": true,
     "imageKey": "salgado",
-    "photoUrl": "/assets/aiqfome/d0e34c6980734d14ac145.png"
+    "photoUrl": "/assets/aiqfome/d0e34c6980734d14ac145.webp"
   },
   {
     "id": "item-15232742",
@@ -2186,7 +2186,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "salgado",
-    "photoUrl": "/assets/aiqfome/992c7c5ce55a41ce65.png"
+    "photoUrl": "/assets/aiqfome/992c7c5ce55a41ce65.webp"
   },
   {
     "id": "item-15232743",
@@ -2227,7 +2227,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "salgado",
-    "photoUrl": "/assets/aiqfome/8504b310ed9453412c43c.png"
+    "photoUrl": "/assets/aiqfome/8504b310ed9453412c43c.webp"
   },
   {
     "id": "item-15232744",
@@ -2308,7 +2308,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "salgado",
-    "photoUrl": "/assets/pedeai/item-15232745-fbf90efcf3b7.jpg"
+    "photoUrl": "/assets/pedeai/item-15232745-fbf90efcf3b7.webp"
   },
   {
     "id": "item-15232746",
@@ -2372,7 +2372,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "salgado",
-    "photoUrl": "/assets/aiqfome/d18edc36a4511a5ce29f5.png"
+    "photoUrl": "/assets/aiqfome/d18edc36a4511a5ce29f5.webp"
   },
   {
     "id": "item-15232747",
@@ -2413,7 +2413,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "salgado",
-    "photoUrl": "/assets/aiqfome/93244d1dfab4ab24f6af8ea2c9f3a7a984e7baed.png"
+    "photoUrl": "/assets/aiqfome/93244d1dfab4ab24f6af8ea2c9f3a7a984e7baed.webp"
   },
   {
     "id": "item-15232748",
@@ -2466,7 +2466,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "salgado",
-    "photoUrl": "/assets/aiqfome/6e5452553013cc737317116cb6482492e5ac9139.png"
+    "photoUrl": "/assets/aiqfome/6e5452553013cc737317116cb6482492e5ac9139.webp"
   },
   {
     "id": "item-15232749",
@@ -2507,7 +2507,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "salgado",
-    "photoUrl": "/assets/aiqfome/699484a785517b2b209e2.png"
+    "photoUrl": "/assets/aiqfome/699484a785517b2b209e2.webp"
   },
   {
     "id": "item-15232750",
@@ -2548,7 +2548,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "salgado",
-    "photoUrl": "/assets/aiqfome/5d2eaa10bc649423a.png"
+    "photoUrl": "/assets/aiqfome/5d2eaa10bc649423a.webp"
   },
   {
     "id": "item-15232751",
@@ -2559,7 +2559,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 14.9,
     "available": true,
     "imageKey": "svg_sanduiche",
-    "photoUrl": "/assets/aiqfome/895255e2a72516be45101.png"
+    "photoUrl": "/assets/aiqfome/895255e2a72516be45101.webp"
   },
   {
     "id": "item-15232752",
@@ -2570,7 +2570,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 16.9,
     "available": true,
     "imageKey": "svg_sanduiche",
-    "photoUrl": "/assets/aiqfome/93048ffd4d8f64f6b7da0.png"
+    "photoUrl": "/assets/aiqfome/93048ffd4d8f64f6b7da0.webp"
   },
   {
     "id": "item-15232753",
@@ -2581,7 +2581,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 14.9,
     "available": true,
     "imageKey": "svg_sanduiche",
-    "photoUrl": "/assets/pedeai/item-15232753-8f203557cbe0.jpg"
+    "photoUrl": "/assets/pedeai/item-15232753-8f203557cbe0.webp"
   },
   {
     "id": "item-15232754",
@@ -2592,7 +2592,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 16.9,
     "available": true,
     "imageKey": "svg_sanduiche",
-    "photoUrl": "/assets/aiqfome/aca12cf7dd62050a46a77.png"
+    "photoUrl": "/assets/aiqfome/aca12cf7dd62050a46a77.webp"
   },
   {
     "id": "item-15232755",
@@ -2613,7 +2613,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 16.9,
     "available": true,
     "imageKey": "svg_sanduiche",
-    "photoUrl": "/assets/pedeai/item-15232756-876d39e6b77d.jpg"
+    "photoUrl": "/assets/pedeai/item-15232756-876d39e6b77d.webp"
   },
   {
     "id": "item-15232783",
@@ -2642,7 +2642,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "available": true,
     "featured": true,
     "imageKey": "svg_pao",
-    "photoUrl": "/assets/aiqfome/542f3f10e04a6db1.png"
+    "photoUrl": "/assets/aiqfome/542f3f10e04a6db1.webp"
   },
   {
     "id": "item-15232760",
@@ -2654,7 +2654,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "available": true,
     "featured": true,
     "imageKey": "doce",
-    "photoUrl": "/assets/pedeai/item-15232760-561ea1fc535b.jpg"
+    "photoUrl": "/assets/pedeai/item-15232760-561ea1fc535b.webp"
   },
   {
     "id": "item-15232761",
@@ -2675,7 +2675,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 10.5,
     "available": true,
     "imageKey": "doce",
-    "photoUrl": "/assets/aiqfome/cb5ada9de14bf103c96dbefb6811de2478b1f652.png"
+    "photoUrl": "/assets/aiqfome/cb5ada9de14bf103c96dbefb6811de2478b1f652.webp"
   },
   {
     "id": "item-17108662",
@@ -2686,7 +2686,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 15.9,
     "available": true,
     "imageKey": "doce",
-    "photoUrl": "/assets/aiqfome/17875708682489ce8340d715254160fc72524d87.png"
+    "photoUrl": "/assets/aiqfome/17875708682489ce8340d715254160fc72524d87.webp"
   },
   {
     "id": "item-16945170",
@@ -2697,7 +2697,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 10.5,
     "available": true,
     "imageKey": "doce",
-    "photoUrl": "/assets/aiqfome/587b43a926845e8c16d6392b78323179fbb2214d.png"
+    "photoUrl": "/assets/aiqfome/587b43a926845e8c16d6392b78323179fbb2214d.webp"
   },
   {
     "id": "item-15799448",
@@ -2737,7 +2737,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "doce",
-    "photoUrl": "/assets/aiqfome/22d1ac783abc0c00e.png"
+    "photoUrl": "/assets/aiqfome/22d1ac783abc0c00e.webp"
   },
   {
     "id": "item-15232763",
@@ -2748,7 +2748,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 10,
     "available": true,
     "imageKey": "doce",
-    "photoUrl": "/assets/aiqfome/fa72f6c95cb122c8046130b7ec95900bbfb076a7.png"
+    "photoUrl": "/assets/aiqfome/fa72f6c95cb122c8046130b7ec95900bbfb076a7.webp"
   },
   {
     "id": "item-15232764",
@@ -2759,7 +2759,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 10.8,
     "available": true,
     "imageKey": "doce",
-    "photoUrl": "/assets/aiqfome/7505a984b2f9163ed582e.png"
+    "photoUrl": "/assets/aiqfome/7505a984b2f9163ed582e.webp"
   },
   {
     "id": "item-15232765",
@@ -2771,7 +2771,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "available": true,
     "featured": true,
     "imageKey": "doce",
-    "photoUrl": "/assets/aiqfome/ab59a243ff2a42419f6b982e7f2c3b2f5ec37582.png"
+    "photoUrl": "/assets/aiqfome/ab59a243ff2a42419f6b982e7f2c3b2f5ec37582.webp"
   },
   {
     "id": "item-15232766",
@@ -2807,7 +2807,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "doce",
-    "photoUrl": "/assets/aiqfome/4b71b5eceef512737c764.png"
+    "photoUrl": "/assets/aiqfome/4b71b5eceef512737c764.webp"
   },
   {
     "id": "item-15232767",
@@ -2818,7 +2818,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 14,
     "available": true,
     "imageKey": "doce",
-    "photoUrl": "/assets/aiqfome/3007f3614976f48f2096d.png"
+    "photoUrl": "/assets/aiqfome/3007f3614976f48f2096d.webp"
   },
   {
     "id": "item-15232768",
@@ -2830,7 +2830,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "available": true,
     "featured": true,
     "imageKey": "doce",
-    "photoUrl": "/assets/aiqfome/0a1d2edd54e94e0a3c9643897e6314bf373a05e5.png"
+    "photoUrl": "/assets/aiqfome/0a1d2edd54e94e0a3c9643897e6314bf373a05e5.webp"
   },
   {
     "id": "item-16945153",
@@ -2851,7 +2851,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 15.9,
     "available": true,
     "imageKey": "doce",
-    "photoUrl": "/assets/aiqfome/05cca0ff1ba14edc.png"
+    "photoUrl": "/assets/aiqfome/05cca0ff1ba14edc.webp"
   },
   {
     "id": "item-15232770",
@@ -2887,7 +2887,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "doce",
-    "photoUrl": "/assets/aiqfome/a898e7120e9887d0.png"
+    "photoUrl": "/assets/aiqfome/a898e7120e9887d0.webp"
   },
   {
     "id": "item-15232771",
@@ -2898,7 +2898,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 15.9,
     "available": true,
     "imageKey": "doce",
-    "photoUrl": "/assets/aiqfome/e874e998a614459a9b7e3.png"
+    "photoUrl": "/assets/aiqfome/e874e998a614459a9b7e3.webp"
   },
   {
     "id": "item-15232772",
@@ -2909,7 +2909,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 17.9,
     "available": true,
     "imageKey": "doce",
-    "photoUrl": "/assets/aiqfome/ef32c174c27a86f16000a.png"
+    "photoUrl": "/assets/aiqfome/ef32c174c27a86f16000a.webp"
   },
   {
     "id": "item-15232773",
@@ -2965,7 +2965,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "doce",
-    "photoUrl": "/assets/aiqfome/8ee7d27094370fadeeea9.png"
+    "photoUrl": "/assets/aiqfome/8ee7d27094370fadeeea9.webp"
   },
   {
     "id": "item-15232775",
@@ -3006,7 +3006,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "doce",
-    "photoUrl": "/assets/aiqfome/2d2d85a8861015c5b3b42.png"
+    "photoUrl": "/assets/aiqfome/2d2d85a8861015c5b3b42.webp"
   },
   {
     "id": "item-15232777",
@@ -3026,7 +3026,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 11.9,
     "available": true,
     "imageKey": "doce",
-    "photoUrl": "/assets/aiqfome/e9edaca61df8828a93.png"
+    "photoUrl": "/assets/aiqfome/e9edaca61df8828a93.webp"
   },
   {
     "id": "item-15232779",
@@ -3037,7 +3037,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 14.9,
     "available": true,
     "imageKey": "doce",
-    "photoUrl": "/assets/aiqfome/c1ee2b4147d3a22105677392bfcc1e892eed123d.png"
+    "photoUrl": "/assets/aiqfome/c1ee2b4147d3a22105677392bfcc1e892eed123d.webp"
   },
   {
     "id": "item-15232780",
@@ -3048,7 +3048,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 19.9,
     "available": true,
     "imageKey": "doce",
-    "photoUrl": "/assets/aiqfome/39804803d996dc45d87e52ba85b76ca8e7ec415c.png"
+    "photoUrl": "/assets/aiqfome/39804803d996dc45d87e52ba85b76ca8e7ec415c.webp"
   },
   {
     "id": "item-15232781",
@@ -3083,7 +3083,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 12.9,
     "available": true,
     "imageKey": "doce",
-    "photoUrl": "/assets/aiqfome/24bf07989b8252db3ef015920f9434d9e22733fd.png"
+    "photoUrl": "/assets/aiqfome/24bf07989b8252db3ef015920f9434d9e22733fd.webp"
   },
   {
     "id": "item-15233753",
@@ -3094,7 +3094,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 9.9,
     "available": true,
     "imageKey": "doce",
-    "photoUrl": "/assets/aiqfome/15a244a649ded14468df9eab4b5610ad4995e4b3.png"
+    "photoUrl": "/assets/aiqfome/15a244a649ded14468df9eab4b5610ad4995e4b3.webp"
   },
   {
     "id": "item-15232808",
@@ -3371,7 +3371,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "svg_suco",
-    "photoUrl": "/assets/pedeai/item-15232816-0da3b3081108.jpg"
+    "photoUrl": "/assets/pedeai/item-15232816-0da3b3081108.webp"
   },
   {
     "id": "item-15232817",
@@ -3433,7 +3433,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "svg_suco",
-    "photoUrl": "/assets/pedeai/item-15232819-f833d81f417b.jpg"
+    "photoUrl": "/assets/pedeai/item-15232819-f833d81f417b.webp"
   },
   {
     "id": "item-15232820",
@@ -3525,7 +3525,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "svg_refrigerante",
-    "photoUrl": "/assets/pedeai/item-15232822-aae175873d56.jpg"
+    "photoUrl": "/assets/pedeai/item-15232822-aae175873d56.webp"
   },
   {
     "id": "item-15232823",
@@ -3677,7 +3677,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "svg_refrigerante",
-    "photoUrl": "/assets/pedeai/item-15232827-3eaf28ac72af.png"
+    "photoUrl": "/assets/pedeai/item-15232827-3eaf28ac72af.webp"
   },
   {
     "id": "item-15232828",
@@ -3697,7 +3697,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 4.25,
     "available": true,
     "imageKey": "svg_refrigerante",
-    "photoUrl": "/assets/pedeai/item-15232829-8ba6381ccf91.jpg"
+    "photoUrl": "/assets/pedeai/item-15232829-8ba6381ccf91.webp"
   },
   {
     "id": "item-15232830",
@@ -3707,7 +3707,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 4.25,
     "available": true,
     "imageKey": "svg_refrigerante",
-    "photoUrl": "/assets/pedeai/item-15232830-4b8ea5eb2ece.jpg"
+    "photoUrl": "/assets/pedeai/item-15232830-4b8ea5eb2ece.webp"
   },
   {
     "id": "item-15232831",
@@ -3745,7 +3745,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 5.5,
     "available": true,
     "imageKey": "svg_bebida",
-    "photoUrl": "/assets/pedeai/item-15232834-1f3c26fce8de.jpg"
+    "photoUrl": "/assets/pedeai/item-15232834-1f3c26fce8de.webp"
   },
   {
     "id": "item-15232835",
@@ -3755,7 +3755,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 7.75,
     "available": true,
     "imageKey": "svg_bebida",
-    "photoUrl": "/assets/pedeai/item-15232835-4deccfc3ad5a.jpg"
+    "photoUrl": "/assets/pedeai/item-15232835-4deccfc3ad5a.webp"
   },
   {
     "id": "item-15232836",
@@ -3777,7 +3777,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "available": true,
     "promoLabel": "Promoção",
     "imageKey": "svg_bebida",
-    "photoUrl": "/assets/pedeai/item-15232837-a40de6204b21.jpg"
+    "photoUrl": "/assets/pedeai/item-15232837-a40de6204b21.webp"
   },
   {
     "id": "item-15232838",
@@ -3876,7 +3876,7 @@ export const MENU_ITEMS: MenuItem[] = [
     ],
     "available": true,
     "imageKey": "svg_bebida",
-    "photoUrl": "/assets/pedeai/item-15232841-37db5c285aa9.jpg"
+    "photoUrl": "/assets/pedeai/item-15232841-37db5c285aa9.webp"
   },
   {
     "id": "item-15232842",
@@ -3940,7 +3940,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 12.8,
     "available": true,
     "imageKey": "svg_frios",
-    "photoUrl": "/assets/pedeai/item-15232791-594c3fcf1050.jpg"
+    "photoUrl": "/assets/pedeai/item-15232791-594c3fcf1050.webp"
   },
   {
     "id": "item-15232792",
@@ -3950,7 +3950,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 16.9,
     "available": true,
     "imageKey": "svg_frios",
-    "photoUrl": "/assets/pedeai/item-15232792-3ea16303f98c.jpg"
+    "photoUrl": "/assets/pedeai/item-15232792-3ea16303f98c.webp"
   },
   {
     "id": "item-15232793",
@@ -3987,7 +3987,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 17.4,
     "available": true,
     "imageKey": "svg_frios",
-    "photoUrl": "/assets/pedeai/item-15232796-016f0a7b91b5.jpg"
+    "photoUrl": "/assets/pedeai/item-15232796-016f0a7b91b5.webp"
   },
   {
     "id": "item-15232797",
@@ -4087,7 +4087,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 26.5,
     "available": true,
     "imageKey": "svg_frios",
-    "photoUrl": "/assets/pedeai/item-15232807-6ce9910d38b1.jpg"
+    "photoUrl": "/assets/pedeai/item-15232807-6ce9910d38b1.webp"
   },
   {
     "id": "item-15232843",
@@ -4098,7 +4098,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 47.85,
     "available": true,
     "imageKey": "svg_mercearia",
-    "photoUrl": "/assets/aiqfome/560883f04c389f9282c28.png"
+    "photoUrl": "/assets/aiqfome/560883f04c389f9282c28.webp"
   },
   {
     "id": "item-15232844",
@@ -4109,7 +4109,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 37.9,
     "available": true,
     "imageKey": "svg_mercearia",
-    "photoUrl": "/assets/aiqfome/1211278d265a28f0809d3.png"
+    "photoUrl": "/assets/aiqfome/1211278d265a28f0809d3.webp"
   },
   {
     "id": "item-15232845",
@@ -4120,7 +4120,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 30.9,
     "available": true,
     "imageKey": "svg_mercearia",
-    "photoUrl": "/assets/aiqfome/f26241ac33ac9c34.png"
+    "photoUrl": "/assets/aiqfome/f26241ac33ac9c34.webp"
   },
   {
     "id": "item-15232846",
@@ -4141,7 +4141,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 22.9,
     "available": true,
     "imageKey": "svg_mercearia",
-    "photoUrl": "/assets/aiqfome/39eb8f0ab148685d3a486.png"
+    "photoUrl": "/assets/aiqfome/39eb8f0ab148685d3a486.webp"
   },
   {
     "id": "item-15232848",
@@ -4152,7 +4152,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 23.9,
     "available": true,
     "imageKey": "svg_mercearia",
-    "photoUrl": "/assets/aiqfome/974e4fa5f37eaac.png"
+    "photoUrl": "/assets/aiqfome/974e4fa5f37eaac.webp"
   },
   {
     "id": "item-15232849",
@@ -4163,7 +4163,7 @@ export const MENU_ITEMS: MenuItem[] = [
     "price": 24.25,
     "available": true,
     "imageKey": "svg_mercearia",
-    "photoUrl": "/assets/aiqfome/8794f1d13b312573edf6a.png"
+    "photoUrl": "/assets/aiqfome/8794f1d13b312573edf6a.webp"
   },
   {
     "id": "item-16837031",

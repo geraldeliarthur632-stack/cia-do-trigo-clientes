@@ -46,10 +46,11 @@ export function FeaturedSection({items, onSelectItem, onAddToCart}: FeaturedSect
         </div>
 
         <div className="mt-7 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {featuredItems.map((item) => (
+          {featuredItems.map((item, index) => (
             <ProductCard
               key={item.id}
               item={item}
+              priority={index < 4}
               onSelectItem={onSelectItem}
               onAddToCart={onAddToCart}
             />
